@@ -15,6 +15,22 @@
 | DWG、DXF、图片、PDF | 看图、测距；图片需校准比例 |
 | 部分 NX PRT、JT、CATPart | 实验性预览，可能缺件 |
 
+## 内置引擎
+
+| 引擎 | 用途 | 版本与链接 |
+| --- | --- | --- |
+| Three.js | 三维渲染 | [r160](https://github.com/mrdoob/three.js/tree/r160)，MIT |
+| OCCT Import | STEP/IGES/BREP 实体导入 | [0.0.23](https://github.com/kovacsv/occt-import-js/tree/0.0.23)，LGPL 2.1 |
+| OCCT / occt-wasm | 工程内核（曲面、测量、剖切） | [5.29.0](https://github.com/kovacsv/occt-wasm)，LGPL 2.1 |
+| Sculta | 三角网格修复 | [0.5.1](https://github.com/wrong-nebula/sculta)，GPL-3.0-or-later |
+| LibreDWG Web | DWG 解析（实验性） | [0.10.1](https://github.com/mlightcad/libredwg-web)，GPLv3 |
+| DXF Parser | DXF 解析 | [1.1.2](https://github.com/gdsestimating/dxf-parser)，MIT |
+| jCADlib | JT 解析（实验性） | [JT-file-parser](https://github.com/abhinavagrawal1995/JT-file-parser)，MIT |
+| CARDIS | NX/JT 辅助解析 | [CARDIS](https://github.com/MadManJohnSmith/cardis)，AGPLv3 |
+| FerroJT / cadmpeg | NX PRT 预览（实验性） | Rust WASM，MIT / Apache-2.0 |
+
+完整许可与来源：**[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)**
+
 网格和图片测量不能替代加工原图。更新检查默认关闭。[隐私与更新](docs/UPDATES.md)
 
 [使用手册](docs/USER_GUIDE.md) · [构建](docs/BUILD.md) · [更新记录](CHANGELOG.md) · [贡献](CONTRIBUTING.md) · [许可](THIRD_PARTY_NOTICES.md)
