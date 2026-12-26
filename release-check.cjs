@@ -7,7 +7,7 @@ run('getWorker=factory');
 (async()=>{
  let rows=[],reopened='';test.Bridge={recents:()=>JSON.stringify(rows),reopen:k=>reopened=k,settings:()=>'{}'};test.document.addEventListener=()=>{};test.document.querySelectorAll=()=>[];test.document.body=element();const old=test.document.createElement;test.document.createElement=()=>({...old(),dataset:{}});run(`$('startPage').hidden=false;view.hidden=$('wait').hidden=$('docHeader').hidden=true;$('rememberFiles').checked=true;view.getBoundingClientRect=()=>view.hidden?{width:0,height:0}:{width:360,height:680}`);
 const states={},calls=[];test.document.body.dataset={};test.document.createElement=()=>({...element(),dataset:{},setAttribute(){},style:{}});Object.assign(test.Bridge,{favorite:id=>calls.push(id),store:(key,id,v)=>states[key+id]=v,local:(key,id)=>states[key+id],historyId:()=> 'local',fingerprint:()=> 'abc',opened(){},memoryMB:()=>300,checkUpdate:()=>calls.push('check'),fetchUpdate:()=>calls.push('fetch'),cancelUpdate:()=>calls.push('cancel'),saveUpdate:()=>calls.push('save')});Object.assign(test,{requestAnimationFrame:f=>1,cancelAnimationFrame(){}});
-vm.runInContext(['viewer241','start','updates','release','review'].map(read).join('\n'),test);
+vm.runInContext(['viewer241','start','updates','release','review','field'].map(read).join('\n'),test);
 run(`$('saveDesk').checked=true;$('quality').value='auto';$('tiles').checked=false;$('rememberFiles').checked=true;$('autoMeasure').checked=true`);
 rows=[{name:'gear.step',id:'A',time:12,star:true},{name:'valve.stl',id:'B',time:23}];run(`$('libSearch').value='gear';library()`);assert.equal(el.recentRows.children.length,1);el.recentRows.children[0].children[1].onclick();assert.equal(calls[0],'A');
 run(`updateEdge('1.1','offer');$('updateAction').onclick();updateEdge('','busy');$('updateAction').onclick();updateEdge('','save');$('updateAction').onclick()`);assert.equal(calls.join(','),'A,fetch,cancel,save');
@@ -15,6 +15,8 @@ await run("load('cancel.stl','stl',new Uint8Array([1]))");el.stopLoad.onclick();
 const shape=()=>({positions:new Float32Array([-10,0,0,10,0,0,0,-10,0,0,10,0]),flat:true,layers:['0'],labels:[{str:'M12',x:1,y:1,id:0,h:1,rot:0}],straight:[1,1]});
 run(`$('marks').getContext=()=>new Proxy({measureText(){return {width:60}}},{get:(o,k)=>o[k]||(()=>{})})`);
 await run("load('private-name.dxf','dxf',new Uint8Array([1]),1)");readers.at(-1).onmessage({data:shape()});assert(run('!!model&&flat'));
+assert(readers.at(-1).dead);run(`fieldMenu();$('spotName').value='孔位';zoom=3;$('spotAdd').onclick();zoom=1`);
+assert(run(`validSpot(currentDoc.spots[0])&&currentDoc.spots[0].name==='孔位'`));el.spotList.children[0].children[0].onclick();assert(run('zoom===3'));run('reset()');
 assert(run(`releaseSnap(lastW/2,lastH/2).p.length()<1e-5`));run(`$('findQuery').value='m12';textFind(0)`);assert.equal(el.findCount.textContent,'1 / 1');assert(run(`!diagnostic().includes('private-name')`));
 run(`zoom=2;panX=57;ruler.records=[{mode:'dist',lock:'free',p:[new V(),new V(.1,0,0)],len:.1}];saveDesk();reset();ruler.records=[]`);assert(states.statelocal);assert(!run(`restoreDesk({...localRead('local'),digest:'changed'},currentDoc)`));assert(run(`restoreDesk(localRead('local'),currentDoc)&&zoom===2&&panX===57&&ruler.records[0].p[0].isVector3`));console.log('favorites, search, update actions, cancellation, snap, private diagnostics and digest-bound workspace OK');process.exit(0);
 })().catch(e=>{console.error(e.stack?.slice(-700));process.exit(1)})

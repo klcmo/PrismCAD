@@ -36,15 +36,32 @@ function sampleSpline(e){
   const [x,y,w]=row[d];if(!w||!Number.isFinite((x+y)/w))return [];out.push({x:x/w,y:y/w});
  }return out;
 }
+// Attached attribute coordinates are already in the parent coordinate system.
+class FieldEntity {
+ constructor(type){this.ForEntityName=type}
+ parseEntity(scanner){
+  const attr=this.ForEntityName==='ATTRIB',e={type:attr?'TEXT':'LEADER',vertices:[],attribute:attr};let x,ex;
+  while(!scanner.isEOF()){
+   const {code:k,value:v}=scanner.next();if(k===0)break;
+   if(k===8)e.layer=v;if(k===62)e.colorIndex=v;if(k===60&&v)e.visible=false;
+   if(k===10)x=v;if(k===20){const p={x,y:v};if(attr)e.startPoint=p;else e.vertices.push(p)}
+   if(!attr){if(k===72&&v)e.curved=true;continue}
+   if(k===11)ex=v;if(k===21)e.endPoint={x:ex,y:v};
+   if(k===70&&(v&1))e.visible=false;
+   const key=({1:'text',40:'textHeight',41:'xScale',50:'rotation',72:'halign',74:'valign'})[k];if(key)e[key]=v;
+  }
+  return e;
+ }
+}
 function drawing(data){
- const text=readCadText(data),parser=new DxfParser();parser.registerEntityHandler(CadHatch);
+ const text=readCadText(data),parser=new DxfParser();parser.registerEntityHandler(CadHatch);for(const t of ['ATTRIB','LEADER'])parser.registerEntityHandler(class extends FieldEntity{constructor(){super(t)}});
  const doc=parser.parseSync(text),tables=doc.tables||{},layerTable=tables.layer?.layers||{},lineTable=tables.lineType?.lineTypes||{};
  const circles=[],p=[],names=new Map(),layers=[],segmentIDs=[],straight=[],labels=[],fills=[],styles=[],styleMap=new Map(),styleIDs=[],layerVisible=[],layerType=new Map(),missing={},stats={dimensions:0,splines:0,ellipses:0,blocks:0};
  let budget=300000,fillBudget=300000,skip=0;
  function omit(kind){skip++;missing[kind]=(missing[kind]||0)+1}
  // dxf-parser does not retain layer linetypes or rational spline weights.
  const group=/^\s*(\d+)\s*\r?\n([^\r\n]*)/gm;let part='',name='',handle='',weights=new Map(),row;
- while((row=group.exec(text))){const k=+row[1],v=row[2].trim();if(!k){part=v;name='';handle=''}else if(part==='LAYER'){if(k===2)name=v;if(k===6&&name)layerType.set(name,v)}else if(part==='SPLINE'){if(k===5)handle=v;if(k===41&&handle){if(!weights.has(handle))weights.set(handle,[]);weights.get(handle).push(+v)}}}
+ while((row=group.exec(text))){const k=+row[1],v=row[2].trim();if(!k){if(['MULTILEADER','MLEADER','ACAD_PROXY_ENTITY','IMAGE','PDFUNDERLAY','WIPEOUT','REGION','3DSOLID','ACAD_TABLE','TOLERANCE'].includes(v))omit(v);part=v;name='';handle=''}else if(part==='LAYER'){if(k===2)name=v;if(k===6&&name)layerType.set(name,v)}else if(part==='SPLINE'){if(k===5)handle=v;if(k===41&&handle){if(!weights.has(handle))weights.set(handle,[]);weights.get(handle).push(+v)}}}
  function layerID(layer){if(names.has(layer))return names.get(layer);if(layers.length>=3000)throw Error('图层过多');let id=layers.length;names.set(layer,id);layers.push(layer);let l=layerTable[layer];layerVisible.push(l?.visible!==false&&!l?.frozen);return id}
  for(const l of Object.keys(layerTable))layerID(l);
  function styleOf(e,layer,base){
@@ -73,7 +90,7 @@ function drawing(data){
    if(!Number.isFinite(at.x+at.y+size+rot)||size<=0||!str){omit(e.type);continue}
    const attach=(e.attachmentPoint||1)-1,ax=mt?(attach%3)*.5:e.halign===2?1:e.halign===1||e.halign===4?.5:0,ay=mt?Math.floor(attach/3)*.5:e.valign===3?0:e.valign===2?.5:1;
    const scaleX=Math.max(.2,Math.min(4,e.xScale||Number(e.text.match(/\\[TW]([\d.]+);/)?.[1])||1));
-   labels.push({x:at.x,y:at.y,h:size,rot,str,id,sid,ax,ay,scaleX});
+   if(e.attribute)stats.attributes=(stats.attributes||0)+1;labels.push({x:at.x,y:at.y,h:size,rot,str,id,sid,ax,ay,scaleX});
    const w=size*Math.max(1,str.length*.72)*scaleX;for(const off of [-ax*w,(1-ax)*w]){const q={x:at.x+off*Math.cos(rot),y:at.y+off*Math.sin(rot)};segment(q,q,id,sid,false)}continue;
   }
   if(e.type==='HATCH'||e.type==='SOLID'||e.type==='3DFACE'){
@@ -82,7 +99,11 @@ function drawing(data){
    const paths=[];for(const loop of rings){if(loop.length<3)continue;if((fillBudget-=loop.length)<0)throw Error('填充边界过多');let pts=loop.map(xf);if(!pts.every(q=>Number.isFinite(q.x+q.y)))continue;paths.push(pts);for(let k=0;k<pts.length;k++)segment(pts[k],pts[(k+1)%pts.length],id,sid,false)}
    if(!paths.length)omit(e.type);else if(e.solid||e.type==='SOLID')fills.push({paths,id,sid});else if(e.type==='HATCH')omit('图案填充');continue;
   }
-  let v=e.vertices?.slice()||[],isLine=['LINE','POLYLINE','LWPOLYLINE'].includes(e.type);
+  if(e.type==='LEADER'){
+   if(e.curved){omit('曲线引线');continue}
+   stats.leaders=(stats.leaders||0)+1;
+  }
+  let v=e.vertices?.slice()||[],isLine=['LEADER','LINE','POLYLINE','LWPOLYLINE'].includes(e.type);
   if(e.type==='SPLINE'){v=sampleSpline({...e,weights:weights.get(e.handle)});if(v.length)stats.splines++}
   else if(['CIRCLE','ARC','ELLIPSE'].includes(e.type)&&e.center){
    let a=e.startAngle||0,b=e.endAngle??Math.PI*2;if(b<=a)b+=2*Math.PI;let A=e.majorAxisEndPoint||{x:e.radius,y:0},ratio=e.axisRatio??1;if(e.type==='ELLIPSE')stats.ellipses++;
@@ -101,5 +122,5 @@ function drawing(data){
   }
  }}
  visit(doc.entities||[],q=>q,0);if(!p.length)throw Error('没有可显示的图元');
- const ins=+doc.header?.$INSUNITS||0;return {positions:new Float32Array(p),flat:true,circles,units:ins===4,ins,stats,skip,missing,layers,layerVisible,labels,fills,styles,styleIDs:Uint16Array.from(styleIDs),straight:Uint8Array.from(straight),segmentIDs:Uint16Array.from(segmentIDs)};
+ const ins=+doc.header?.$INSUNITS||0;return {positions:new Float64Array(p),flat:true,circles,units:ins===4,ins,stats,skip,missing,layers,layerVisible,labels,fills,styles,styleIDs:Uint16Array.from(styleIDs),straight:Uint8Array.from(straight),segmentIDs:Uint16Array.from(segmentIDs)};
 }

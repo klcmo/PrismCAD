@@ -20,11 +20,11 @@ function refreshStart(){
 function goStart(){if(typeof stopSpin==='function')stopSpin();if(typeof saveDesk==='function')saveDesk();
  stopFlight();clearTimeout(delayedClick);quickTap=null;hideLens();
  if(immersive)compactView(false);
- $('docHeader').hidden=true;view.hidden=true;$('startPage').hidden=false;refreshStart();
+ $('docHeader').hidden=true;view.hidden=true;$('startPage').hidden=false;if(typeof syncAwake==='function')syncAwake();refreshStart();
 }
 function enterDrawing(){
  if(!model)return;
- $('startPage').hidden=true;$('docHeader').hidden=false;view.hidden=false;draw();
+ $('startPage').hidden=true;$('docHeader').hidden=false;view.hidden=false;if(typeof syncAwake==='function')syncAwake();draw();
 }
 for(const id of ['recDlg','paper','prefsDlg'])$(id).addEventListener('close',refreshStart);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStart()});

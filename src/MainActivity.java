@@ -63,7 +63,11 @@ public final class MainActivity extends Activity {
         page.loadUrl("file:///android_asset/index.html");
     }
     @Override protected void onPause(){js("if(typeof saveDesk==='function')saveDesk()");super.onPause();}
-    @Override protected void onResume(){super.onResume();if(ready)js("if(typeof refreshStart==='function')refreshStart()");}
+    @Override protected void onResume(){super.onResume();if(ready)js("if(typeof refreshStart==='function')refreshStart();if(typeof syncAwake==='function')syncAwake();if(typeof draw==='function'&&typeof model!=='undefined'&&model)draw()");}
+    @Override public void onTrimMemory(int level){
+        super.onTrimMemory(level);
+        if((level>=10&&level<20)||level>=40)js("if(typeof fieldTrim==='function')fieldTrim()");
+    }
     private Uri file;
     private byte[] pending;
     private ByteArrayOutputStream out;
@@ -84,12 +88,17 @@ public final class MainActivity extends Activity {
     }});}
     private FileInputStream staged;
     private java.security.MessageDigest stagedHash;private String stagedDigest="";private long stagedSize;private int streamId;private Uri stagedUri;private String stagedName;
-    private boolean dead;
+    private volatile boolean dead;
+    private final java.util.concurrent.atomic.AtomicInteger copies=new java.util.concurrent.atomic.AtomicInteger();
     private synchronized void dropInput(){if(staged!=null)try{staged.close();}catch(IOException ignored){}staged=null;}
     private synchronized void publish(File temp,String name,boolean nx,Uri source) throws IOException {
-      if(dead)return;
+      publish(temp,name,nx,source,0);
+    }
+    private synchronized void publish(File temp,String name,boolean nx,Uri source,int copy) throws IOException {
+      if(dead||(copy!=0&&copy!=copies.get()))return;
       dropInput();try{stagedHash=java.security.MessageDigest.getInstance("SHA-256");}catch(Exception e){throw new IOException(e);}stagedDigest="";stagedSize=temp.length();staged=new FileInputStream(temp);int key=++streamId;stagedUri=source;stagedName=name;
-      send("readStaged("+JSONObject.quote(name)+","+temp.length()+","+key+","+nx+")");
+      String call="readStaged("+JSONObject.quote(name)+","+temp.length()+","+key+","+nx+")";
+      send(copy==0?call:"if(copyId==="+copy+"){copyId=0;"+call+"}else Bridge.endBlocks("+key+")");
     }
     private java.util.zip.ZipFile archive;
     private String zipName;private Uri zipUri;private int zipTicket;
@@ -115,6 +124,8 @@ public final class MainActivity extends Activity {
       }catch(Exception e){zipError(e);}finally{closeArchive();}
     }
     public final class Files {
+      @JavascriptInterface public void cancelCopy(int id){copies.compareAndSet(id,id+1);}
+      @JavascriptInterface public void keepAwake(final boolean value){runOnUiThread(new Runnable(){public void run(){if(page!=null)page.setKeepScreenOn(value);}});}
       @JavascriptInterface public boolean updateEnabled(){return updates.enabled();}
       @JavascriptInterface public boolean mirrorsEnabled(){return updates.mirrorEnabled();}
       @JavascriptInterface public void enableUpdates(boolean value){updates.enable(value);}
@@ -203,7 +214,8 @@ public final class MainActivity extends Activity {
       readOrSave(id,uri,data.getType());
     }
     private void readOrSave(final int id,final Uri uri,final String sourceType){
-      js("busy('正在处理文件…')");
+      final int generation=id==1?copies.incrementAndGet():0;
+      js("copyId=0;busy('正在处理文件…')");
       new Thread(new Runnable(){public void run(){try{
         if(id==2){try(OutputStream o=getContentResolver().openOutputStream(uri,"wt")){o.write(pending);}finally{pending=null;}send("done('已保存')");return;}
         String path=uri.getLastPathSegment(),display=null,provider=null;
@@ -223,11 +235,19 @@ public final class MainActivity extends Activity {
           if("pdf".equals(IncomingName.ext(name))){runOnUiThread(new Runnable(){public void run(){js("done('')");if(page!=null)startActivity(new Intent(MainActivity.this,PaperActivity.class).putExtra("docName",name).setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));}});return;}
           String ext=IncomingName.ext(name).toLowerCase(java.util.Locale.ROOT);
           int cap=ext.equals("stl")?144:java.util.Arrays.asList("png","jpg","jpeg","webp","svg","dwg","dxf").contains(ext)?16:48;
+          // ZIP selection and legacy conversion have their own lifecycle.
+          int copy=java.util.Arrays.asList("zip","prt","jt").contains(ext)?0:generation;
+          if(generation!=copies.get()||dead)return;
+          if(copy!=0)send("copyId="+copy+";busy('正在复制文件…',true)");
           File temp=File.createTempFile("prism-import-",".bin",getCacheDir());
           try{
             try(OutputStream out=new FileOutputStream(temp)){
               byte[] b=new byte[131072];int n,total=0;
-              while((n=in.read(b))!=-1){total+=n;if(total>cap*1048576){send("done('该格式上限 "+cap+" MiB')");return;}out.write(b,0,n);}
+              while((n=in.read(b))!=-1){
+                if(dead||generation!=copies.get())return;
+                int previous=total;total+=n;
+                if(copy!=0&&total/2097152!=previous/2097152)send("if(copyId==="+copy+")busy('已复制 "+total/1048576+" MiB',true)");
+                if(total>cap*1048576){send("done('该格式上限 "+cap+" MiB')");return;}out.write(b,0,n);}
             }
             if(java.util.Arrays.asList("png","jpg","jpeg","webp").contains(ext)){
               android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(temp.getAbsolutePath(),bounds);
@@ -237,10 +257,10 @@ public final class MainActivity extends Activity {
               try(InputStream sig=new FileInputStream(temp)){if(sig.read()==80&&sig.read()==75){openArchive(temp,uri,name);return;}}
               if(ext.equals("zip")){send("done('');info('无法读取 ZIP','文件头不符合 ZIP 格式，请检查文件是否损坏。')");return;}
             }
-            publish(temp,name,false,uri);
+            publish(temp,name,false,uri,copy);
           }finally{temp.delete();}
         }
-      }catch(Exception e){if(id==1)send("chunks=[];chooseAgain('来源未授权读取或文件已失效，请从系统文件选择器重新打开。')");else send("done('写入失败，请检查保存位置和权限')");}}}).start();
+      }catch(Exception e){if(id==1&&generation!=copies.get())return;if(id==1)send("chunks=[];chooseAgain('来源未授权读取或文件已失效，请从系统文件选择器重新打开。')");else send("done('写入失败，请检查保存位置和权限')");}}}).start();
     }
     void send(final String script){runOnUiThread(new Runnable(){public void run(){js(script);}});}
     protected void onDestroy(){if(updates!=null)updates.close();synchronized(this){dead=true;dropInput();closeArchive();}page.destroy();page=null;super.onDestroy();}

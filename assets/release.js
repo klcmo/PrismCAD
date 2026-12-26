@@ -1,6 +1,6 @@
 // Local-only workspace. Never use a provider name as identity; pair URI record ID with a content digest.
 let deskImage=null,deskTimer,spinFrame=0,inkMode=false,inkLines=[],strokeNow=null;
-function meshLimit(){let mb=0;try{mb=Bridge.memoryMB()}catch{}return $('safeMesh').checked||mb&&mb<=192?100000:350000}
+function meshLimit(){let mb=0;try{mb=Bridge.memoryMB()}catch{}return window.prismLite||$('safeMesh').checked||mb&&mb<=192?100000:350000}
 function localRead(id){try{return JSON.parse(Bridge.local('state',id)||'null')}catch{return null}}
 function writeState(id,digest,s){
  if(!id||!digest||!$('rememberFiles').checked||!$('saveDesk').checked)return;
@@ -9,13 +9,14 @@ function writeState(id,digest,s){
 function saveDesk(){
  const d=currentDoc;if(!model||!d.localId ||!ruler||!lastW||!lastH)return;
  const base=Math.min(lastW,lastH),cameraState=[yaw,pitch,zoom,panX/base,panY/base];
- writeState(d.localId,d.digest,{cameraState,style:cad.mode,axis:cad.axis,at:$('cutat').value,sign:cad.sign,
+ writeState(d.localId,d.digest,{cameraState,spots:d.spots||[],style:cad.mode,axis:cad.axis,at:$('cutat').value,sign:cad.sign,
   visible:assembly?.items.map(a=>a.visible),spread:assembly?.amount,layers:drawing2d?.on,
   ucs:work?.custom?{o:work.custom.o.toArray(),axes:work.custom.axes.map(v=>v.toArray()),mode:work.mode}:null,
   records:ruler.records.map(o=>({...o,p:o.p.map(v=>v.toArray()),anchor:o.anchor?.toArray(),rings:o.rings?.map(r=>r.map(v=>v.toArray()))})),raw:ruler.raw,unit:ruler.unit});
 }
 function restoreDesk(s,d){
  if(!s||s.v!==1||s.digest!==d.digest||!s.cameraState||!$('saveDesk').checked)return false;
+ if(typeof validSpot==='function'&&Array.isArray(s.spots))d.spots=s.spots.filter(validSpot).slice(0,8);
  const [a,b,z,x,y]=s.cameraState;if(![a,b,z,x,y].every(Number.isFinite)||z<.1||z>500)return false;
  if(assembly&&s.visible?.length===assembly.items.length&&s.visible.some(Boolean)){
   assembly.items.forEach((p,i)=>p.visible=!!s.visible[i]);if(assembly.items.length>1)spread(Math.max(0,Math.min(1,s.spread||0)));
@@ -66,7 +67,7 @@ function materialPreset(){if(!model||flat||cad.mode==='original')return;let m=mo
 }
 function spin(){if(spinFrame){stopSpin();return}if(!model||flat)return;let last=performance.now();$('spin').textContent='停止旋转';function tick(now){yaw+=Math.min(now-last,80)*.00045;last=now;movingDraw();spinFrame=requestAnimationFrame(tick)}spinFrame=requestAnimationFrame(tick)}
 function stopSpin(){if(spinFrame){cancelAnimationFrame(spinFrame);spinFrame=0;$('spin').textContent='自动旋转';draw()}}
-function diagnostic(){const d=currentDoc;if(!d.mesh)return '';return ['Prism 1.0.0-beta.1',d.source.ext.toUpperCase()||'示例',d.source.engine,d.mesh.flat?'二维预览':d.canBrep?'实体原件可用':'网格预览','顶点 '+d.mesh.vertices+' / 三角面 '+d.mesh.triangles,'单位 '+(d.assumed?'推断':d.unit),'实体检查 '+(d.topology?(d.topology.valid?'通过':'异常'):'未执行')].join('\n')}
+function diagnostic(){const d=currentDoc;if(!d.mesh)return '';return ['Prism 1.0.0-beta.2',d.source.ext.toUpperCase()||'示例',d.source.engine,d.mesh.flat?'二维预览':d.canBrep?'实体原件可用':'网格预览','顶点 '+d.mesh.vertices+' / 三角面 '+d.mesh.triangles,'单位 '+(d.assumed?'推断':d.unit),'实体检查 '+(d.topology?(d.topology.valid?'通过':'异常'):'未执行')].join('\n')}
 function textFind(dir){
  if(!flat||!drawing2d)return;
  const q=$('findQuery').value.trim().toLowerCase(),s=drawing2d;let matches=[];

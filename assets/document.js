@@ -25,7 +25,12 @@ class EngineeringDocument {
   g.computeBoundingBox();let mid=g.boundingBox.getCenter(new T.Vector3()),dim=g.boundingBox.getSize(new T.Vector3()),r=dim.length()/2;
   if(!isFinite(r)||r<=0)throw Error('无有效尺寸');
   // Only normalize the worker's display copy, not export data or the B-Rep source.
-  g.center();g.scale(1/r,1/r,1/r);
+  if(m.flat&&p.BYTES_PER_ELEMENT===8){
+   // Normalize in double precision before uploading to WebGL (survey coordinates).
+   const local=new Float32Array(p.length);
+   for(let j=0;j<p.length;j+=3){local[j]=(p[j]-mid.x)/r;local[j+1]=(p[j+1]-mid.y)/r;local[j+2]=(p[j+2]-mid.z)/r}
+   m.positions=local;g.setAttribute('position',new T.BufferAttribute(local,3));g.computeBoundingBox();
+  }else{g.center();g.scale(1/r,1/r,1/r)}
   const triangles=m.flat?0:(packed?n:i.length)/3;
   if(m.nxInfo){this.source.engine=m.nxInfo.engine;this.source.nxInfo=m.nxInfo;}
   if(m.directStl)this.source.engine='二进制 STL 直读';
@@ -33,7 +38,8 @@ class EngineeringDocument {
   this.unit=m.units?' mm':' 模型单位';this.assumed=!!(m.units&&(m.nx||m.partPreview));
   this.appearance.faceColors=!!m.items?.some(a=>a.faces?.length);
   this.appearance.partColors=!!m.items?.some(a=>a.color);
-  if(m.flat)this.sheet={nativeMM:m.ins===4,layers:m.layers?.length||1,texts:m.labels?.length||0,lines:n/2};
+  this.preview=!!(m.nx||m.partPreview||m.nxInfo);this.warningCount=Number(m.warnings)||0;
+  if(m.flat)this.sheet={ins:m.ins,missing:m.missing||{},skip:m.skip||0,leaders:m.stats?.leaders||0,attributes:m.stats?.attributes||0,nativeMM:m.ins===4,layers:m.layers?.length||1,texts:m.labels?.length||0,lines:n/2};
   m.vertexCount=n;if(!m.flat)m.indexCount=triangles*3;
   return g;
  }
@@ -61,6 +67,10 @@ class EngineeringDocument {
   rows.push('单位　'+(calibrated?'毫米（本次图纸校准）':this.assumed?'按毫米显示 · 须复核':this.unit===' mm'?'毫米':'未指定 · 模型单位'));
   if(m.large&&this.source.engine==='二进制 STL 直读')rows.push('二进制大图 · 仅截图或原 STL（不超过 48 MiB）');
   if(m.large)rows.push('轻量显示 · 关闭锐边缓存、平滑及网格闭合判断；完整几何用于拾取');
+  if(this.preview)rows.push('试读预览　可能缺件或缺面，请核对原件与单位'+(this.warningCount?' · '+this.warningCount+' 条警告':''));
+  if(this.sheet?.skip)rows.push('未展开　'+Object.entries(this.sheet.missing).map(([k,v])=>k+' × '+v).join('、'));
+  if(this.sheet?.leaders)rows.push('直引线　'+this.sheet.leaders+' 条，仅显示路径，不还原箭头');
+  if(this.sheet?.attributes)rows.push('块属性文字　'+this.sheet.attributes+' 条');
   if(this.sheet){rows.push('线稿　'+this.sheet.lines+' 线段 · '+this.sheet.layers+' 图层 · '+this.sheet.texts+' 文字','测量　按图纸坐标 · 请核对绘图比例');}
   else{
    rows.push('显示　'+m.vertices.toLocaleString()+' 顶点 · '+m.triangles.toLocaleString()+' 三角面');
@@ -93,13 +103,19 @@ async function openDocument(name,ext,bytes,key=0){
  const next=new EngineeringDocument(name,ext,bytes?.byteLength||0);
  if(key&&typeof Bridge!=='undefined'&&Bridge.fingerprint)next.digest=Bridge.fingerprint(key);
  if(typeof saveDesk==='function')saveDesk();
- const original=['step','stp','brep'].includes(ext)?{ext,bytes:bytes.slice()}:null;
- const art=['glb','gltf'].includes(ext)?bytes.slice():null;
- busy('正在解析几何…',true);let w,deadline,ended=false;
  function fail(msg){if(ended||ticket!==openTicket)return;ended=true;clearTimeout(deadline);w?.terminate();pendingReader=null;done('');info('处理失败',msg)}
+ let w,deadline,ended=false;
  try{
-  w=await getWorker(ext);if(ticket!==openTicket){w.terminate();return}
-  pendingReader=w;deadline=setTimeout(()=>fail('解析超时，请尝试较小的文件'),120000);
+ const original=['step','stp','brep'].includes(ext)?{ext,bytes:bytes.slice()}:null;
+ const hasArt=['glb','gltf'].includes(ext);
+ const art=hasArt&&!(bytes.length>8*1048576&&typeof meshLimit==='function'&&meshLimit()<=100000)?bytes.slice():null;
+ busy('正在解析几何…',true);
+ deadline=setTimeout(()=>fail('解析超时，请尝试较小的文件'),120000);
+  const started=Date.now();
+  function tick(){if(ended||ticket!==openTicket)return;if(pendingReader&&ext!=='prt'&&ext!=='jt')busy('正在解析 '+ext.toUpperCase()+' · '+Math.floor((Date.now()-started)/1000)+' 秒',true);setTimeout(tick,1000)}
+  setTimeout(tick,1000);
+  w=await getWorker(ext);if(ended||ticket!==openTicket){w.terminate();return}
+  pendingReader=w;
   w.onerror=e=>fail(e.message||'无法启动解析器');
   w.onmessage=({data:m})=>{
    if(ended||ticket!==openTicket)return;
@@ -109,9 +125,10 @@ async function openDocument(name,ext,bytes,key=0){
     next.exporter=w;pendingReader=null; ended=true;clearTimeout(deadline);
     w.onerror=e=>{if(currentDoc===next&&next.exporter===w){w.terminate();next.exporter=null;done(e.message||'转换失败，请重新打开文件')}};
     w.onmessage=({data:d})=>{if(currentDoc!==next||next.exporter!==w)return;if(d.error){done('');info('无法导出',d.error)}else if(d.output)write(d.output,d.format,d.partId)};
-    done(next.mesh.large?'已启用轻量显示 · 全量三角面保留':m.nx?(m.nxInfo?.tip||'仅显示首段旧版 JT 网格 · 请复核单位及完整性'):m.partPreview?'实验性网格预览，可能缺面，请与原图核对':'');
+    if(ext==='dxf'||(m.directStl&&next.source.bytes>48*1048576)){w.terminate();next.exporter=null}
+    done(next.sheet?.skip?'有 '+next.sheet.skip+' 项未展开，点文件名核对':next.mesh.large?'已启用轻量显示 · 全量三角面保留':m.nx?(m.nxInfo?.tip||'仅显示首段旧版 JT 网格 · 请复核单位及完整性'):m.partPreview?'实验性网格预览，可能缺面，请与原图核对':'');
     if(key&&typeof Bridge!=='undefined'&&Bridge.opened)Bridge.opened(key);if(typeof enterDrawing==='function')enterDrawing();if(typeof syncViewer==='function')syncViewer();if(typeof loadDesk==='function')loadDesk(next,key);
-    try{studioInit(next.mesh.large?null:art)}catch{done('材质读取失败，已保留工程网格')}
+    try{studioInit(next.mesh.large?null:art);if(hasArt&&!art)done('低内存模式 · 保留网格，跳过材质副本')}catch{done('材质读取失败，已保留工程网格')}
    }catch(e){fail(e.message)}
   };
   if(ext==='jt'||ext==='prt'){

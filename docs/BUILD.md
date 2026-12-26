@@ -8,7 +8,7 @@ bash scripts/test.sh
 KEYDIR="$HOME/.prism-local" bash build.sh
 ```
 
-默认输出 `../Prism-1.0.0-beta.1.apk`，也可设 `APK`。可设置 `ANDROID_JAR`、`TOOL_JARS` 和 `JAVA_HOME`。没有签名文件时生成本地开发密钥，无法覆盖不同证书的安装。发布者应在仓库外保管自己的 `release.p12`、`pass`，设置 `REQUIRE_SIGNING=1` 禁止临时生成。不要把凭证提交到 Git、Issue、公开附件或 PR 构建。
+默认输出 `../Prism-1.0.0-beta.2.apk`，也可设 `APK`。可设置 `ANDROID_JAR`、`TOOL_JARS` 和 `JAVA_HOME`。没有签名文件时生成本地开发密钥，无法覆盖不同证书的安装。发布者应在仓库外保管自己的 `release.p12`、`pass`，设置 `REQUIRE_SIGNING=1` 禁止临时生成。不要把凭证提交到 Git、Issue、公开附件或 PR 构建。
 
 ## 测试
 
@@ -32,7 +32,7 @@ python3 scripts/check-release.py
 ## 验证构建产物
 
 - 签名与对齐：构建脚本内已执行 `apksigner verify` 和 `zipalign -c`，失败会中止。
-- 摘要：`sha256sum Prism-1.0.0-beta.1.apk`，与 Release 附件上的 `*.sha256` 对照。
+- 摘要：`sha256sum Prism-1.0.0-beta.2.apk`，与 Release 附件上的 `*.sha256` 对照。
 - 签名指纹：`keytool -printcert -jarfile <apk>` 可查看证书；公开指纹应和官方发布一致（本地开发密钥不含指纹，无法覆盖安装）。
 
 ## 重建组件
@@ -46,3 +46,4 @@ python3 scripts/check-release.py
 ## 持续集成
 
 `docs/ci.yml.example` 是未启用的 GitHub Actions 模板。维护者审核后可复制到 `.github/workflows/ci.yml`。它仅用一次性签名，不负责正式发布。未验证云端 runner 软件包来源。
+`field-check.cjs` 验证块属性、直引线、未展开提示和远离原点的小尺寸。可追加本地 DWG、DXF 路径。Node 18 需加 `--experimental-wasm-return-call`。`large-check.cjs` 和 `nx243-check.cjs` 分别用于大 STL 与本地 NX/JT 试读。

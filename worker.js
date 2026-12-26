@@ -1,6 +1,6 @@
 let rawDXF,source,units;
 async function dwgOpen(bytes){
- const lib=await createModule({wasmBinary:wasmData(),locateFile:f=>f});lib.FS.writeFile('in.dwg',bytes);let status=lib.dwg_write_dxf('in.dwg','out.dxf');if(status!==0||!lib.FS.analyzePath('out.dxf').exists)throw Error('无法读取此 DWG 版本或内容，请从原软件另存为文本 DXF。');rawDXF=lib.FS.readFile('out.dxf');if(rawDXF.length>48*1024*1024)throw Error('解码后的图纸过大');return {...drawing(rawDXF),dwg:true}
+ const lib=await createModule({wasmBinary:wasmData(),locateFile:f=>f});lib.FS.writeFile('in.dwg',bytes);let status=lib.dwg_write_dxf('in.dwg','out.dxf');if(status!==0||!lib.FS.analyzePath('out.dxf').exists)throw Error('无法读取此 DWG 版本或内容，请从原软件另存为文本 DXF。');if(lib.FS.stat('out.dxf').size>48*1024*1024)throw Error('解码后的图纸过大');rawDXF=lib.FS.readFile('out.dxf');if(rawDXF.length>48*1024*1024)throw Error('解码后的图纸过大');return {...drawing(rawDXF),dwg:true}
 }
 async function cadOpen(ext,bytes){
  const lib=await occtimportjs({wasmBinary:wasmData(),locateFile:f=>f});let method=['stp','step'].includes(ext)?'ReadStepFile':ext==='brep'?'ReadBrepFile':'ReadIgesFile';let result=lib[method](bytes,{linearUnit:'millimeter',linearDeflection:bytes.length>12*1048576?.002:bytes.length>2*1048576?.001:.00055,angularDeflection:bytes.length>12*1048576?.50:bytes.length>2*1048576?.36:.26});if(!result.success||!result.meshes?.length)throw Error('未读到曲面或实体。请确认文件包含几何，而非纯线稿或外部引用。');return assemble(result,ext!=="brep");
@@ -31,8 +31,8 @@ onmessage=async({data:{ext,bytes,format,partId,nxBinary}})=>{try{
  if(ext==='nxmesh'&&bytes.byteLength>350000*36){if(bytes.byteLength>3000000*36||bytes.byteLength%36)throw Error('JT 网格超限或损坏');const positions=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4);units=true;source={positions,indices:Uint32Array.from({length:positions.length/3},(_,i)=>i),units};postMessage({positions,packed:true,nx:true,units,indexCount:positions.length/3,vertexCount:positions.length/3});return}
  if(ext==='nxmesh'){let positions=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.byteLength/4),indices=Uint32Array.from({length:positions.length/3},(_,i)=>i);units=true;source={positions,indices,indexCount:indices.length,vertexCount:indices.length,nx:true,units};postMessage(source);return}
  if(ext==='catpart'){source=cardisReader(bytes);units=true;postMessage(source);return}
- if(ext==='dwg'){postMessage(await dwgOpen(bytes));return}if(['step','stp','iges','igs','brep'].includes(ext)){postMessage(await cadOpen(ext,bytes));return}
- if(ext==='dxf'){postMessage(drawing(bytes));return}
+ if(ext==='dwg'){const sheet=await dwgOpen(bytes);postMessage(sheet,[sheet.positions.buffer,sheet.segmentIDs.buffer,sheet.styleIDs.buffer,sheet.straight.buffer]);return}if(['step','stp','iges','igs','brep'].includes(ext)){postMessage(await cadOpen(ext,bytes));return}
+ if(ext==='dxf'){const sheet=drawing(bytes);postMessage(sheet,[sheet.positions.buffer,sheet.segmentIDs.buffer,sheet.styleIDs.buffer,sheet.straight.buffer]);return}
  const engine=await loadSculta(Uint8Array.from(atob(binary),c=>c.charCodeAt(0)));session=engine.createSession();
  if(ext){session.insertAsset('item.'+ext,bytes);session.eval(`model = load("item.${ext}")`,{strict:false})}
  else session.eval('model = cyl(2,0.6,segs=128) | cut(cyl(0.85,1,segs=96)) | cut(cyl(0.22,1,segs=64), at=[(1.45,0,0),(-1.45,0,0),(0,1.45,0),(0,-1.45,0)])');

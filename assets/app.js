@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),T=THREE,view=$('view'),fmt=$('fmt'),formats='glb gltf obj stl ply off 3mf usdz usda dae amf x3d wrl'.split(' '),url=URL.createObjectURL(new Blob([engineCode],{type:'application/javascript'}));
 let chunks=[],title,flat,model,timer,timeout,panX,panY,yaw,pitch,zoom;
-function info(t='棱镜看图 · 1.0.0-beta.1',s=''){
+function info(t='棱镜看图 · 1.0.0-beta.2',s=''){
  const about=arguments.length===0;
  $('guide').hidden=!about;$('msg').hidden=about;
  if(about)for(const item of $('guide').children)item.open=false;
@@ -8,19 +8,20 @@ function info(t='棱镜看图 · 1.0.0-beta.1',s=''){
  $('title').textContent=t;$('msg').textContent=s;$('dlg').showModal();$('dlg').scrollTop=0
 }
 function busy(t,cancel=false){$('waitLabel').textContent=t;$('stopLoad').hidden=!cancel;$('wait').hidden=false}
-$('stopLoad').onclick=()=>{blockKey++;openTicket++;pendingReader?.terminate();pendingReader=null;done('已取消读取')};
+let copyId=0;
+$('stopLoad').onclick=()=>{if(copyId){Bridge.cancelCopy(copyId);copyId=0}blockKey++;openTicket++;pendingReader?.terminate();pendingReader=null;done('已取消读取')};
 function done(t){clearTimeout(timeout);$('wait').hidden=true;if(t){clearTimeout(timer);$('toast').textContent=t;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3200)}}
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);camera.up.set(0,0,1);
 let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(renderer.domElement)}catch(e){info('无法启动三维视图','请更新 Android 系统 WebView 并启用硬件加速。');throw e}
 scene.add(new T.AmbientLight(0xc0dafa,1.15));for(let [x,y,z,p,c] of [[3,-4,6,2.5,0xffffff],[-4,3,2,2,0x71e7ff],[1,1,-3,1,0xaccbff]]){let l=new T.DirectionalLight(c,p);l.position.set(x,y,z);scene.add(l)}
 function pixelScale(w,h){
- const q=$('quality').value,heavy=(model?.geometry?.attributes?.position?.count||0)>600000;
+ const q=window.prismLite?'lite':$('quality').value,heavy=(model?.geometry?.attributes?.position?.count||0)>600000;
  const limit=q==='lite'?1.4:q==='high'?3.5:heavy?1.8:2.65;
  const budget=q==='lite'?1050000:q==='high'?3400000:heavy?1400000:2150000;
  return Math.min(devicePixelRatio,limit,Math.sqrt(budget/(w*h)),(renderer.capabilities.maxTextureSize||4096)/Math.max(w,h));
 }
 $('quality').onchange=()=>draw();
-let lastW=0,lastH=0; function draw(){const {width:w,height:h}=view.getBoundingClientRect();if(!(w>0&&h>0))return;const pixels=pixelScale(w,h);if(renderer.getPixelRatio()!==pixels)renderer.setPixelRatio(pixels);if(w!==lastW||h!==lastH){
+let lastW=0,lastH=0; function draw(){if(window.prismLost)return;const {width:w,height:h}=view.getBoundingClientRect();if(!(w>0&&h>0))return;const pixels=pixelScale(w,h);if(renderer.getPixelRatio()!==pixels)renderer.setPixelRatio(pixels);if(w!==lastW||h!==lastH){
 // Preserve the same model point under the viewport center after a layout change.
 if(model&&lastW&&lastH){stopFlight();const ratio=Math.min(w,h)/Math.min(lastW,lastH);panX*=ratio;panY*=ratio}
 renderer.setSize(w,h,false);lastW=w;lastH=h}if(!model)return;let k=1.14*(1+(assembly?.amount||0)*.85)/Math.min(w,h)/zoom;Object.assign(camera,{left:(-w-2*panX)*k,right:(w-2*panX)*k,top:(h+2*panY)*k,bottom:(-h+2*panY)*k});camera.position.set(Math.sin(yaw)*Math.cos(pitch),-Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(6);camera.lookAt(0,0,0);if(orbitAnchor&&last?.n===1&&!flat&&!$('panOnly').checked){const v=orbitAnchor.p.clone().applyQuaternion(camera.quaternion.clone().invert());panX=orbitAnchor.x-w/2-v.x/(2*k);panY=orbitAnchor.y-h/2+v.y/(2*k);Object.assign(camera,{left:(-w-2*panX)*k,right:(w-2*panX)*k,top:(h+2*panY)*k,bottom:(-h+2*panY)*k})}camera.updateProjectionMatrix();paint(w,h);if(!flat)cube();overlay()}
@@ -69,6 +70,9 @@ function show(m,name,doc=new EngineeringDocument(name,name.includes('.')?name.sp
  stopFlight();orbitAnchor=null;if(typeof stopCore==='function')stopCore();currentDoc.dispose();currentDoc=doc;
  if(model){if(effects){effects.target.dispose();for(const m of effects.pass.children){m.geometry.dispose();m.material.dispose()}effects=null}scene.remove(model) ;model.geometry.dispose();model.material.dispose()}
  flat=!!m.flat;model=flat?new T.LineSegments(g,new T.LineBasicMaterial({color:0x68eddb})):new T.Mesh(g,new T.MeshStandardMaterial({color:0x8dcfe5,side:T.DoubleSide,flatShading:true,roughness:.43,metalness:.22}));scene.add(model);title=name;$('name').textContent=name;$('tag').textContent=flat?(m.dwg?'DWG':'DXF')+'  /  二维图纸':`${m.vertexCount.toLocaleString()} 顶点  ·  ${(m.indexCount/3).toLocaleString()} 三角面`;
+ $('tag').classList.toggle('fieldWarning',!!(doc.preview||doc.sheet?.skip));
+ if(doc.preview)$('tag').textContent='试读 · 可能缺件，请核对单位';
+ if(doc.sheet)$('tag').textContent=(m.dwg?'DWG':'DXF')+(doc.sheet.skip?' · 未展开 '+doc.sheet.skip+' 项':'')+(m.units?' · 毫米，核对比例':' · 需校准');
  $('stats').textContent=flat?'二维图纸 · 单指平移，双指缩放':'包围盒 '+dim.toArray().map(v=>+v.toPrecision(5)).join(' × ')+(m.units?' mm':'')+(m.nx?' · NX / JT 预览 · 单位需复核':m.partPreview?' · CATIA 试读'+(m.warnings?' · '+m.warnings+' 条解析警告':''):m.parts?' · '+m.parts+' 组网格':' · 单指旋转，双指缩放 / 平移');
  $('panOnly').checked=false;setupCad(m,r);if(typeof rulerInit==='function')rulerInit(m,mid,r);if(typeof readLayers==='function')readLayers(m,mid,r);
  $('findMenu').hidden=!flat;doc.mesh.display=model;doc.structure=assembly;doc.annotations=typeof ruler==='undefined'?null:ruler;
@@ -79,12 +83,12 @@ async function readStaged(name,n,key,native=false){
  blockKey=key;chunks=[];
  try{
   if(!n||n>144*1048576) throw Error('文件为空或过大');
-  const bytes=new Uint8Array(n);let offset=0,count=0;
+  busy('正在读入 0%',true);const bytes=new Uint8Array(n);let offset=0,count=0;
   while(offset<n){
    if(key!==blockKey)return;
    const str=Bridge.nextBlock(key);if(!str||str==='!')throw Error('文件读取中断');
    const part=atob(str);if(!part.length||part.length>n-offset)throw Error('数据块长度异常');for(let j=0;j<part.length;j++)bytes[offset++]=part.charCodeAt(j);
-   if(++count%12===0){busy('正在读入 '+Math.floor(offset*100/n)+'%',true);await new Promise(r=>setTimeout(r,0))}
+   if(++count%5===0){busy('正在读入 '+Math.floor(offset*100/n)+'%',true);await new Promise(r=>setTimeout(r,0))}
   }
   if(key===blockKey)receive(name,native,bytes,key);
  }catch(e){if(key===blockKey)done(e.message||'内存不足，无法打开')}finally{Bridge.endBlocks(key)}
