@@ -1,0 +1,16 @@
+const T=require('./assets/three.js'),fs=require('fs'),vm=require('vm'),assert=require('assert');const read=f=>fs.readFileSync('assets/'+f+'.js','utf8');
+const el={};function element(){return {value:'',style:{},children:[],append(...c){this.children.push(...c)},classList:{toggle(){},add(){},remove(){}},replaceChildren(){this.children=[]},addEventListener(){},toggleAttribute(){},getContext:()=>({save(){},restore(){},moveTo(){},lineTo(){},arc(){},fill(){},measureText(){return {width:111}},fillText(){},fillRect(){},beginPath(){},stroke(){},clearRect(){},setTransform(){}}),add(){},getBoundingClientRect:()=>({width:393,height:510}),prepend(){},showModal(){this.open=true},close(){this.open=false}}}
+let test=vm.createContext({THREE:{...T,WebGLRenderer:class{constructor(){this.domElement=element();this.capabilities={isWebGL2:false}}getPixelRatio(){return 1}setPixelRatio(){}setSize(){}render(s,c){s.updateMatrixWorld();c.updateMatrixWorld()}}},document:{getElementById(id){return el[id]??=element()},createTextNode:t=>t,createElement:element},URL,Blob,console,Option:class{},setTimeout,clearTimeout,window:element(),devicePixelRatio:1,engineCode:''});vm.runInContext(read('document')+'\n'+read('app')+'\n'+read('engineering')+'\n'+read('assembly')+'\n'+read('layers')+'\n'+read('precision')+'\n'+read('gltf')+'\n'+read('studio')+'\n'+read('ruler')+'\n'+read('coords'),test);let run=s=>vm.runInContext(s,test);
+// Binary STL with two adjacent triangles per cell; no files written.
+(async()=>{
+const n=Number(process.argv[2]||3000000),cols=1000,stl=new Uint8Array(n*50+84),d=new DataView(stl.buffer);d.setUint32(80,n,true);const start=Date.now();
+for(let j=0;j<n;j++){
+ const cell=j>>>1,x=cell%cols,y=Math.floor(cell/cols);let off=j*50+96;
+ for(let i=0;i<3;i++){
+  let u=x+((j&1)?i!==2:i===1),v=y+((j&1)?i!==0:i===2);
+  d.setFloat32(off,u,true);d.setFloat32(off+4,v,true);d.setFloat32(off+8,u*.002,true);off+=12;
+ }
+}
+const ctx=vm.createContext({console,TextDecoder,TextEncoder,ArrayBuffer,Uint8Array,Uint32Array,Float32Array,DataView,atob,btoa,setTimeout,URL,Blob,location:{href:'blob:null/test'},postMessage:m=>test.data=m});ctx.self=ctx;vm.runInContext(read('kernel')+';\n (0,eval)(engineCode)',ctx);await ctx.onmessage({data:{ext:'stl',bytes:stl}});assert(!test.data.error,test.data.error);assert(test.data.directStl);console.log('decoded',n,stl.length,Date.now()-start);
+run(`show(data,'stress.stl',new EngineeringDocument('stress.stl','stl',${stl.length}))`);assert(run('cad.large&&currentDoc.mesh.triangles')===n);assert(run('model.geometry.attributes.position.count')===3*n);assert(run('cad.proxy.index.count')<3*n);run('movingDraw();selectPart(0);selectPart(-1)');assert(run('model.geometry.attributes.position.count')===3*n);assert.throws(()=>run('new EngineeringDocument().ingest({packed:true,positions:new Float32Array(27000009)})'),/300 万/);console.log('full',n,'proxy',run('cad.proxy.index.count/3'),'elapsedMs',Date.now()-start,'maxRSS KiB',process.resourceUsage().maxRSS);assert.throws(()=>run("new EngineeringDocument().ingest({packed:true,positions:new Float32Array(9),indices:new Uint32Array(3)})"));process.exit(0)
+})().catch(e=>{console.error(e.stack?.slice(-740));process.exit(1)})

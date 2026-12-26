@@ -1,0 +1,22 @@
+name: Verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tests
+        run: bash scripts/test.sh
+      - name: Build with a disposable local key
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libandroid-23-java dalvik-exchange aapt zipalign apksigner
+          KEYDIR="$RUNNER_TEMP/prism-ci" APK="$RUNNER_TEMP/test.apk" JAVA_HOME="$JAVA_HOME_17_X64" bash build.sh

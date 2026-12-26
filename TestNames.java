@@ -1,0 +1,5 @@
+package io.github.local.prismview;
+public final class TestNames {
+ static void test(String n,String p,String m,String t,String data,String expect){byte[] raw=data.getBytes(java.nio.charset.StandardCharsets.UTF_8);String value=IncomingName.resolve(n,p,m,t,raw,raw.length);if(!value.equals(expect))throw new AssertionError(value+" vs "+expect);System.out.println(value);}
+ public static void main(String[]args){test("法兰.v2.STEP","321","application/octet-stream",null,"","法兰.v2.STEP");test(null,"883",null,null,"ISO-10303-21;\nHEADER;","883.step");test("图纸.bin","17",null,null,"AC1027","图纸.bin.dwg");test("临时文件","452","model/gltf-binary",null,"","临时文件.glb");test(null,"136",null,"application/x-stl","","136.stl");test("资料","00",null,null," 0\nSECTION\n2\nENTITIES","资料.dxf");test(null,"doc/321",null,null,"%PDF-1.4","321.pdf");test(null,"文件",null,null,"random","文件");test("a.CATPart",null,null,null,"","a.CATPart");test(null,"b","application/octet-stream",null,"glTF","b.glb");test("tmp","dir/part.PRT",null,null,"","tmp.prt");}
+}

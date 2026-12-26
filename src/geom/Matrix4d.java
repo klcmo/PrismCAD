@@ -1,0 +1,2 @@
+package geom;
+public class Matrix4d {double[] a; public Matrix4d(double... m){a=m;}public Matrix4d clone(){return new Matrix4d(a.clone());}public void setIdentity(){a=new double[16];for(int i=0;i<16;i+=5)a[i]=1;}public void setTranslation(Vector3d v){a[3]=v.x;a[7]=v.y;a[11]=v.z;}public void mul(Matrix4d m){double[] b=new double[16];for(int i=0;i<16;i++)for(int j=0;j<4;j++)b[i]+=a[(i&12)+j]*m.a[4*j+i%4];a=b;}double row(int i,Point3d p){return a[i]*p.x+a[i+1]*p.y+a[i+2]*p.z+a[i+3];}public void transform(Point3d p){double x=row(0,p),y=row(4,p);p.z=row(8,p);p.y=y;p.x=x;}}

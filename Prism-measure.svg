@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800" viewBox="0 0 1000 800">
+<rect width="1000" height="800" fill="#fbfcfd"/>
+<g fill="#182e44" font-family="sans-serif" font-size="28"><text x="60" y="70" font-size="33" font-weight="bold">PRISM   /   2D</text><text x="942" y="70" text-anchor="end">校准练习图　单位 mm</text></g>
+<g fill="none" stroke="#152f44" stroke-width="4"><path d="M150 235H850V585H150Z"/><circle cx="500" cy="410" r="105"/><circle cx="255" cy="340" r="35"/><circle cx="255" cy="480" r="35"/><circle cx="745" cy="340" r="35"/><circle cx="745" cy="480" r="35"/></g>
+<g stroke="#4e8294" stroke-width="1.8" stroke-dasharray="19 6 4 6"><path d="M100 410H900M500 185V635M255 280V540M745 280V540M195 340H315M195 480H315M685 340H805M685 480H805"/></g>
+<g fill="none" stroke="#088275" stroke-width="2.5"><path d="M150 209V115M850 209V115M150 143H430M570 143H850M121 235H66M121 585H66M88 235V370M88 450V585"/><path d="M169 135L150 143L169 151M831 135L850 143L831 151M80 254L88 235L96 254M80 566L88 585L96 566"/></g>
+<g font-family="sans-serif" fill="#08665d" font-size="34" text-anchor="middle"><text x="500" y="155">100</text><text x="88" y="422">50</text><text x="500" y="688" font-size="28">中孔 Ø30　 ·　 4 × Ø10　 ·　 外框面积 5000 mm²</text><text x="500" y="746" font-size="24" fill="#607785">先选外框上边的两个角，校准为 100 mm</text></g></svg>

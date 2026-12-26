@@ -1,0 +1,624 @@
+//! The wasm-bindgen Node tests (spec §7 step 6 of
+//! ``docs/specs/phase5-viewer-spec.md``): CI *runs* the shipped WASM
+//! artifact headlessly — not merely builds it — catching
+//! wasm-linkage-only bugs the native runs cannot see. The subset is the
+//! §7 shape: the canonical store + corrupted variants (one per
+//! classified class) + the composite curve-entry shape (the §2.3 curve
+//! exposure at the boundary) + the short-file inspect refusal (the
+//! ``not-catia-container`` label, N-104).
+//!
+//! The fixture bytes are the GENERATED source arrays in
+//! ``tests/fixtures/mod.rs`` (``scripts/gen_wasm_fixture_data.py``; the
+//! binary guard forbids committed fixture binaries and the Node
+//! harness has no fs) — the same generator the fixture-mode Fidelity
+//! harness drives, so the subset is the real A2 bytes, and
+//! ``tests/test_wasm_fixture_data.py`` (the Python gate) pins the
+//! committed arrays byte-identical to a fresh generation.
+//!
+//! The expected classes below are the twin's raise-site classes (the
+//! same rows the fixture-mode harness compares against Python —
+//! captured 2026-11-14 from ``catpart-export`` on the identical bytes).
+//! Whole-file ``#![cfg(target_arch = "wasm32")]``: the native test
+//! binary compiles empty (no wasm runtime natively); ``wasm-pack test
+//! --node`` compiles and runs these under Node.
+
+#![cfg(target_arch = "wasm32")]
+
+mod fixtures;
+
+use wasm_bindgen::prelude::*;
+use wasm_bindgen_test::wasm_bindgen_test;
+
+use js_sys::{Array, Float32Array, Object, Reflect, Uint32Array};
+use port::wasm_boundary::{decode_export, decode_inspect, decode_product_structure};
+use wasm_bindgen::JsCast;
+
+/// The classified error's ``error_class`` field off a thrown value.
+fn error_class(err: &JsValue) -> String {
+    Reflect::get(err, &JsValue::from_str("error_class"))
+        .expect("the classified error object carries error_class")
+        .as_string()
+        .expect("error_class is a string")
+}
+
+/// The classified error's ``detail`` field (non-empty house convention).
+fn error_detail(err: &JsValue) -> String {
+    Reflect::get(err, &JsValue::from_str("detail"))
+        .expect("the classified error object carries detail")
+        .as_string()
+        .expect("detail is a string")
+}
+
+/// A summary field by name as f64 (counts are numbers across the
+/// boundary).
+fn summary_f64(summary: &JsValue, field: &str) -> f64 {
+    Reflect::get(summary, &JsValue::from_str(field))
+        .expect("the summary carries the field")
+        .as_f64()
+        .expect("the field is a number")
+}
+
+#[wasm_bindgen_test]
+fn inspect_document_canonical() {
+    let doc = decode_inspect(fixtures::GEOMETRY).expect("the canonical fixture inspects");
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("schema_version"))
+            .unwrap()
+            .as_f64(),
+        Some(1.0)
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("kind"))
+            .unwrap()
+            .as_string(),
+        Some("part".into())
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("detected_version"))
+            .unwrap()
+            .as_string(),
+        Some("V5R21SP0HF0".into())
+    );
+    let containers = Reflect::get(&doc, &JsValue::from_str("containers"))
+        .unwrap()
+        .dyn_into::<Array>()
+        .unwrap();
+    assert_eq!(containers.length(), 3);
+    let trailer = Reflect::get(&doc, &JsValue::from_str("trailer")).unwrap();
+    assert!(!trailer.is_null() && !trailer.is_undefined());
+}
+
+#[wasm_bindgen_test]
+fn inspect_document_short_file_refuses_not_catia_container() {
+    // The A2 table pins short-file -> the documented non-container
+    // refusal: the Python runner's ``not-catia-container`` label for
+    // its NotACatiaContainerError, on both sides since N-104.
+    let err = decode_inspect(fixtures::SHORT_FILE).unwrap_err();
+    assert_eq!(error_class(&err), "not-catia-container");
+    assert!(
+        error_detail(&err).contains("header needs 32 bytes, got 16"),
+        "the detail cites the violated claim"
+    );
+}
+
+#[wasm_bindgen_test]
+fn inspect_document_placeholder_stub_refuses_not_catia_container() {
+    // N-104: the 11-byte templates/AssemblyTemplate.CATProduct
+    // placeholder (dyn-154: its bytes are the word itself) — the same
+    // label the Python runner and the native port give it.
+    let err = decode_inspect(b"placeholder").unwrap_err();
+    assert_eq!(error_class(&err), "not-catia-container");
+    assert!(error_detail(&err).contains("header needs 32 bytes, got 11"));
+}
+
+#[wasm_bindgen_test]
+fn inspect_document_without_magic_is_not_a_catpart() {
+    // N-104: the other 5 magic_ok=no files are >= 32 bytes, so they
+    // describe and classify kind not-a-catpart (the twin's kind arm).
+    let mut bytes = vec![b' '; 40];
+    bytes[..8].copy_from_slice(b"It is a ");
+    let doc = decode_inspect(&bytes).expect("a 40-byte buffer describes");
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("kind"))
+            .unwrap()
+            .as_string(),
+        Some("not-a-catpart".into())
+    );
+}
+
+#[wasm_bindgen_test]
+fn export_canonical_summary_and_typed_arrays() {
+    // Captured from catpart-export on the identical bytes (2026-11-14):
+    // v 8 / t 12, closed manifold, bbox [0,0,0]-[20,100,60].
+    let result = decode_export(fixtures::GEOMETRY).expect("the canonical fixture exports");
+    let summary = Reflect::get(&result, &JsValue::from_str("summary")).unwrap();
+    assert_eq!(summary_f64(&summary, "vertex_count"), 8.0);
+    assert_eq!(summary_f64(&summary, "triangle_count"), 12.0);
+    assert_eq!(summary_f64(&summary, "degenerate_triangle_count"), 0.0);
+    let mesh = Reflect::get(&summary, &JsValue::from_str("mesh")).unwrap();
+    assert_eq!(
+        Reflect::get(&mesh, &JsValue::from_str("manifold"))
+            .unwrap()
+            .as_bool(),
+        Some(true)
+    );
+    assert_eq!(
+        Reflect::get(&mesh, &JsValue::from_str("closed"))
+            .unwrap()
+            .as_bool(),
+        Some(true)
+    );
+    let bbox_max = Reflect::get(&summary, &JsValue::from_str("bounding_box"))
+        .unwrap()
+        .dyn_into::<Object>()
+        .unwrap();
+    let max = Reflect::get(&bbox_max, &JsValue::from_str("max"))
+        .unwrap()
+        .dyn_into::<Array>()
+        .unwrap();
+    assert_eq!(max.get(0).as_f64(), Some(20.0));
+    assert_eq!(max.get(1).as_f64(), Some(100.0));
+    assert_eq!(max.get(2).as_f64(), Some(60.0));
+
+    // The typed arrays (§2.3): Float32Array xyz in walk order, Uint32Array
+    // triangle soup — real typed arrays, not boxed JS arrays.
+    let vertices = Reflect::get(&result, &JsValue::from_str("vertices"))
+        .unwrap()
+        .dyn_into::<Float32Array>()
+        .expect("vertices is a Float32Array");
+    assert_eq!(vertices.length(), 24); // 8 vertices x 3
+    let triangles = Reflect::get(&result, &JsValue::from_str("triangles"))
+        .unwrap()
+        .dyn_into::<Uint32Array>()
+        .expect("triangles is a Uint32Array");
+    assert_eq!(triangles.length(), 36); // 12 triangles x 3
+    // The canonical store has no curve-entry loops: the additive
+    // §2.3 curves ride empty.
+    let curves = Reflect::get(&result, &JsValue::from_str("curves"))
+        .unwrap()
+        .dyn_into::<Array>()
+        .unwrap();
+    assert_eq!(curves.length(), 0);
+}
+
+#[wasm_bindgen_test]
+fn export_composite_curve_exposure_at_the_boundary() {
+    // The composite decode's dropped curve-entry loop crosses as one
+    // pre-weld polyline loop (§2.3, additive — never in the summary).
+    let result = decode_export(fixtures::COMPOSITE_CURVE_ENTRIES)
+        .expect("the curve-entry composite fixture exports");
+    let summary = Reflect::get(&result, &JsValue::from_str("summary")).unwrap();
+    assert_eq!(summary_f64(&summary, "triangle_count"), 12.0);
+    let composite = Reflect::get(&summary, &JsValue::from_str("composite")).unwrap();
+    assert_eq!(
+        Reflect::get(&composite, &JsValue::from_str("loops_curve_entry"))
+            .unwrap()
+            .as_f64(),
+        Some(1.0),
+        "one loop still dropped (the summary block the Fidelity harness compares)"
+    );
+    let curves = Reflect::get(&result, &JsValue::from_str("curves"))
+        .unwrap()
+        .dyn_into::<Array>()
+        .unwrap();
+    assert_eq!(curves.length(), 1, "one dropped loop -> one polyline");
+    let curve = curves
+        .get(0)
+        .dyn_into::<Float32Array>()
+        .expect("each curve is a Float32Array");
+    assert_eq!(curve.length() % 3, 0, "xyz triples");
+    assert!(curve.length() >= 6, "a polyline has at least two points");
+}
+
+#[wasm_bindgen_test]
+fn export_no_surface_display_carriers_at_the_boundary() {
+    // The display fallback (2026-11-19): no triangle is ever emitted; the
+    // decoded carriers cross as typed arrays — points f32 xyz, the
+    // segment index pairs u32 — beside the summary's no_surface_display
+    // block (the single source, so the Fidelity harness compares it).
+    let result = decode_export(fixtures::NO_SURFACE_POINTS)
+        .expect("the point-carrier fixture exports its carriers");
+    let summary = Reflect::get(&result, &JsValue::from_str("summary")).unwrap();
+    assert_eq!(summary_f64(&summary, "vertex_count"), 0.0);
+    assert_eq!(summary_f64(&summary, "triangle_count"), 0.0);
+    let block = Reflect::get(&summary, &JsValue::from_str("no_surface_display")).unwrap();
+    assert_eq!(
+        Reflect::get(&block, &JsValue::from_str("surface"))
+            .unwrap()
+            .as_bool(),
+        Some(false),
+        "never presented as a surface"
+    );
+    assert_eq!(
+        Reflect::get(&block, &JsValue::from_str("label"))
+            .unwrap()
+            .as_string()
+            .as_deref(),
+        Some("no surface — showing 6 points, 0 curve segments")
+    );
+    let points = Reflect::get(&result, &JsValue::from_str("points"))
+        .unwrap()
+        .dyn_into::<Float32Array>()
+        .expect("points is a Float32Array");
+    assert_eq!(points.length(), 18); // 6 points x 3
+    let segments = Reflect::get(&result, &JsValue::from_str("curveSegments"))
+        .unwrap()
+        .dyn_into::<Uint32Array>()
+        .expect("curveSegments is a Uint32Array");
+    assert_eq!(segments.length(), 0);
+
+    let result = decode_export(fixtures::NO_SURFACE_CURVES)
+        .expect("the curve-carrier fixture exports its carriers");
+    let summary = Reflect::get(&result, &JsValue::from_str("summary")).unwrap();
+    assert_eq!(summary_f64(&summary, "triangle_count"), 0.0);
+    let block = Reflect::get(&summary, &JsValue::from_str("no_surface_display")).unwrap();
+    assert_eq!(
+        Reflect::get(&block, &JsValue::from_str("curve_segment_count"))
+            .unwrap()
+            .as_f64(),
+        Some(1.0),
+        "one law-holding 33 32 record pins one segment"
+    );
+    let points = Reflect::get(&result, &JsValue::from_str("points"))
+        .unwrap()
+        .dyn_into::<Float32Array>()
+        .expect("points is a Float32Array");
+    assert_eq!(points.length(), 9); // P, P+Q, circle center
+    let segments = Reflect::get(&result, &JsValue::from_str("curveSegments"))
+        .unwrap()
+        .dyn_into::<Uint32Array>()
+        .expect("curveSegments is a Uint32Array");
+    assert_eq!(segments.length(), 2);
+    assert_eq!(segments.get_index(0), 0);
+    assert_eq!(segments.get_index(1), 1);
+
+    // N-603: an 01 01 list whose references are a clean pool's lex
+    // ranks — a 3-point strip and a pair, 5 points and 3 segments (the
+    // twin's export of the same bytes, tests/test_no_surface_fallback.py).
+    let result = decode_export(fixtures::NO_SURFACE_POLYLINE)
+        .expect("the polyline fixture exports its carriers");
+    let points = Reflect::get(&result, &JsValue::from_str("points"))
+        .unwrap()
+        .dyn_into::<Float32Array>()
+        .expect("points is a Float32Array");
+    assert_eq!(
+        points.to_vec(),
+        vec![
+            0.0, 0.0, 0.0, 10.0, 0.0, 0.0, 10.0, 10.0, 0.0, 0.0, 10.0, 0.0, 10.0, 10.0, 0.0
+        ]
+    );
+    let segments = Reflect::get(&result, &JsValue::from_str("curveSegments"))
+        .unwrap()
+        .dyn_into::<Uint32Array>()
+        .expect("curveSegments is a Uint32Array");
+    assert_eq!(segments.to_vec(), vec![0, 1, 1, 2, 3, 4]);
+}
+
+#[wasm_bindgen_test]
+fn export_classified_failures_match_the_twin_vocabulary() {
+    // One corrupted variant per classified class — the exact kebab
+    // strings the twin raises on these bytes (fixture-mode harness
+    // rows, §3.2).
+    let cases: [(&[u8], &str); 4] = [
+        (fixtures::BAD_NESTED_MAGIC, "missing-geometry-store"),
+        (fixtures::TRUNCATED_POOL, "malformed-pool-group"),
+        (fixtures::NAN_COORDS, "malformed-pool-vertex"),
+        (fixtures::OUT_OF_RANGE_REFS, "undecoded-variant"),
+    ];
+    for (bytes, expected) in cases {
+        let err = decode_export(bytes).unwrap_err();
+        assert_eq!(error_class(&err), expected, "class matches the twin");
+        assert!(!error_detail(&err).is_empty(), "detail is non-empty");
+    }
+    // The store-less short file: the twin's export seam raises
+    // missing-geometry-store on it (no CATStdCont block, nothing to
+    // probe) — NOT an invented crash class.
+    let err = decode_export(fixtures::SHORT_FILE).unwrap_err();
+    assert_eq!(error_class(&err), "missing-geometry-store");
+}
+
+#[wasm_bindgen_test]
+fn export_empty_buffer_classifies_crash() {
+    // The twin's mmap refuses an empty file with an unclassified
+    // ValueError; the boundary classifies it (the runner's crash
+    // class) so the viewer displays it — never a blank screen, never a
+    // wasm trap (the module header).
+    let err = decode_export(&[]).unwrap_err();
+    assert_eq!(error_class(&err), "crash");
+    assert!(!error_detail(&err).is_empty());
+}
+
+fn build_synthetic_product_fixture(product_name: &str, part_num: &str, inst_name: &str) -> Vec<u8> {
+    let mut payload = Vec::new();
+    payload.push((b"ASMPRODUCT".len() + 1) as u8);
+    payload.extend_from_slice(b"ASMPRODUCT");
+    payload.push((product_name.len() + 1) as u8);
+    payload.extend_from_slice(product_name.as_bytes());
+
+    payload.push((b"_PartNumber".len() + 1) as u8);
+    payload.extend_from_slice(b"_PartNumber");
+    payload.push((part_num.len() + 1) as u8);
+    payload.extend_from_slice(part_num.as_bytes());
+    payload.push((b"_InstanceName".len() + 1) as u8);
+    payload.extend_from_slice(b"_InstanceName");
+    payload.push((inst_name.len() + 1) as u8);
+    payload.extend_from_slice(inst_name.as_bytes());
+    payload.push((b"_Position".len() + 1) as u8);
+    payload.extend_from_slice(b"_Position");
+    payload.push((b"PRDREP".len() + 1) as u8);
+    payload.extend_from_slice(b"PRDREP");
+
+    let mut data = vec![0u8; 32];
+    data[..8].copy_from_slice(b"V5_CFV2\x00");
+    data.extend_from_slice(b"\x00\x00CNEXTINFOS\x00\x00V5R21SP0HF0\x00\x00");
+
+    let tb = 1;
+    let pool_span = payload.len();
+    let ln = (6 + tb + pool_span) as u32;
+
+    let mut rec = Vec::new();
+    rec.extend_from_slice(&[0xfe, 0x7c]);
+    rec.push(0x02);
+    rec.extend_from_slice(&ln.to_le_bytes());
+    rec.push(0xbf); // tb=1
+    rec.extend_from_slice(&payload);
+
+    data.extend_from_slice(&rec);
+
+    // Append 129-byte transform record (RECORD_129B_MAGIC_R20):
+    // translation, frame rows A/B, the two unit-scale fields, bounding box.
+    let magic = [0xb5, 0x13, 0x27, 0x79];
+    let tag_id: u32 = 42;
+    let sep = 0x80;
+    let t = [12.5f64, -34.0, 56.78];
+    let a = [1.0f64, 0.0, 0.0];
+    let b = [0.0f64, 1.0, 0.0];
+    let scale = [1.0f64, 1.0];
+    let bbox = [10.0f64, 20.0, 30.0, 40.0];
+
+    let mut trans_rec = Vec::with_capacity(129);
+    trans_rec.extend_from_slice(&magic);
+    trans_rec.extend_from_slice(&tag_id.to_le_bytes());
+    trans_rec.push(sep);
+    for v in t {
+        trans_rec.extend_from_slice(&v.to_le_bytes());
+    }
+    for v in a {
+        trans_rec.extend_from_slice(&v.to_le_bytes());
+    }
+    for v in b {
+        trans_rec.extend_from_slice(&v.to_le_bytes());
+    }
+    for v in scale {
+        trans_rec.extend_from_slice(&v.to_le_bytes());
+    }
+    for v in bbox {
+        trans_rec.extend_from_slice(&v.to_le_bytes());
+    }
+
+    data.extend_from_slice(&trans_rec);
+    data
+}
+
+#[wasm_bindgen_test]
+fn product_structure_empty_buffer_refuses_empty_buffer() {
+    let err = decode_product_structure(&[]).unwrap_err();
+    assert_eq!(error_class(&err), "empty-buffer");
+    assert!(!error_detail(&err).is_empty());
+}
+
+#[wasm_bindgen_test]
+fn product_structure_short_buffer_refuses_truncated_file() {
+    let err = decode_product_structure(&[0u8; 10]).unwrap_err();
+    assert_eq!(error_class(&err), "truncated-file");
+    assert!(!error_detail(&err).is_empty());
+}
+
+#[wasm_bindgen_test]
+fn product_structure_synthetic_valid_decode() {
+    let fixture = build_synthetic_product_fixture("AssemblyRoot", "PartA", "PartA.1");
+    let doc = decode_product_structure(&fixture).expect("synthetic product fixture decodes");
+
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("schema_version"))
+            .unwrap()
+            .as_f64(),
+        Some(1.0)
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("product_name"))
+            .unwrap()
+            .as_string(),
+        Some("AssemblyRoot".into())
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("detected_version"))
+            .unwrap()
+            .as_string(),
+        Some("V5R21SP0HF0".into())
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("pool_form"))
+            .unwrap()
+            .as_string(),
+        Some("framed".into())
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("total_instances"))
+            .unwrap()
+            .as_f64(),
+        Some(1.0)
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("placed_instances"))
+            .unwrap()
+            .as_f64(),
+        Some(1.0)
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("identity_instances"))
+            .unwrap()
+            .as_f64(),
+        Some(0.0)
+    );
+
+    let instances = Reflect::get(&doc, &JsValue::from_str("instances"))
+        .unwrap()
+        .dyn_into::<Array>()
+        .unwrap();
+    assert_eq!(instances.length(), 1);
+
+    let inst0 = instances.get(0);
+    assert_eq!(
+        Reflect::get(&inst0, &JsValue::from_str("instance_name"))
+            .unwrap()
+            .as_string(),
+        Some("PartA.1".into())
+    );
+    assert_eq!(
+        Reflect::get(&inst0, &JsValue::from_str("part_number"))
+            .unwrap()
+            .as_string(),
+        Some("PartA".into())
+    );
+    assert_eq!(
+        Reflect::get(&inst0, &JsValue::from_str("pairing_rule"))
+            .unwrap()
+            .as_string(),
+        Some("triple".into())
+    );
+    assert_eq!(
+        Reflect::get(&inst0, &JsValue::from_str("has_position_attr"))
+            .unwrap()
+            .as_bool(),
+        Some(true)
+    );
+    assert_eq!(
+        Reflect::get(&inst0, &JsValue::from_str("placement_status"))
+            .unwrap()
+            .as_string(),
+        Some("placed".into())
+    );
+    assert_eq!(
+        Reflect::get(&inst0, &JsValue::from_str("object_tag"))
+            .unwrap()
+            .as_f64(),
+        Some(42.0)
+    );
+
+    let transform = Reflect::get(&inst0, &JsValue::from_str("transform"))
+        .unwrap()
+        .dyn_into::<Array>()
+        .unwrap();
+    assert_eq!(transform.length(), 7);
+    assert_eq!(transform.get(0).as_f64(), Some(12.5));
+    assert_eq!(transform.get(1).as_f64(), Some(-34.0));
+    assert_eq!(transform.get(2).as_f64(), Some(56.78));
+    assert_eq!(transform.get(3).as_f64(), Some(1.0));
+    assert_eq!(transform.get(4).as_f64(), Some(0.0));
+    assert_eq!(transform.get(5).as_f64(), Some(0.0));
+    assert_eq!(transform.get(6).as_f64(), Some(0.0));
+
+    let warnings = Reflect::get(&doc, &JsValue::from_str("warnings"))
+        .unwrap()
+        .dyn_into::<Array>()
+        .unwrap();
+    assert_eq!(warnings.length(), 0);
+}
+
+#[wasm_bindgen_test]
+fn product_structure_synthetic_identity_decode() {
+    let mut payload = Vec::new();
+    payload.push((b"ASMPRODUCT".len() + 1) as u8);
+    payload.extend_from_slice(b"ASMPRODUCT");
+    payload.push((b"IdentityAssy".len() + 1) as u8);
+    payload.extend_from_slice(b"IdentityAssy");
+
+    payload.push((b"_PartNumber".len() + 1) as u8);
+    payload.extend_from_slice(b"_PartNumber");
+    payload.push((b"PartB".len() + 1) as u8);
+    payload.extend_from_slice(b"PartB");
+    payload.push((b"_InstanceName".len() + 1) as u8);
+    payload.extend_from_slice(b"_InstanceName");
+    payload.push((b"PartB.1".len() + 1) as u8);
+    payload.extend_from_slice(b"PartB.1");
+    payload.push((b"PRDREP".len() + 1) as u8);
+    payload.extend_from_slice(b"PRDREP");
+
+    let mut data = vec![0u8; 32];
+    data[..8].copy_from_slice(b"V5_CFV2\x00");
+    data.extend_from_slice(b"\x00\x00CNEXTINFOS\x00\x00V5R21SP0HF0\x00\x00");
+
+    let tb = 1;
+    let pool_span = payload.len();
+    let ln = (6 + tb + pool_span) as u32;
+
+    let mut rec = Vec::new();
+    rec.extend_from_slice(&[0xfe, 0x7c]);
+    rec.push(0x02);
+    rec.extend_from_slice(&ln.to_le_bytes());
+    rec.push(0xbf);
+    rec.extend_from_slice(&payload);
+    data.extend_from_slice(&rec);
+
+    let doc = decode_product_structure(&data).expect("identity product fixture decodes");
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("total_instances"))
+            .unwrap()
+            .as_f64(),
+        Some(1.0)
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("placed_instances"))
+            .unwrap()
+            .as_f64(),
+        Some(0.0)
+    );
+    assert_eq!(
+        Reflect::get(&doc, &JsValue::from_str("identity_instances"))
+            .unwrap()
+            .as_f64(),
+        Some(1.0)
+    );
+
+    let instances = Reflect::get(&doc, &JsValue::from_str("instances"))
+        .unwrap()
+        .dyn_into::<Array>()
+        .unwrap();
+    let inst0 = instances.get(0);
+    assert_eq!(
+        Reflect::get(&inst0, &JsValue::from_str("placement_status"))
+            .unwrap()
+            .as_string(),
+        Some("identity".into())
+    );
+    assert_eq!(
+        Reflect::get(&inst0, &JsValue::from_str("has_position_attr"))
+            .unwrap()
+            .as_bool(),
+        Some(false)
+    );
+}
+
+/// #1300: a LONG item whose u32 length is near `u32::MAX` must stop the walk.
+/// On wasm32 `usize` has 32 bits, so `i + 5 + n` used to wrap and panic.
+#[wasm_bindgen_test]
+fn a_huge_long_item_length_stops_the_walk() {
+    for n in [u32::MAX, u32::MAX - 4] {
+        let mut data = vec![0x00];
+        data.extend_from_slice(&n.to_le_bytes());
+        let (items, tiled) = port::product::walk_chain(&data, 0, data.len());
+        assert!(items.is_empty());
+        assert!(!tiled);
+    }
+}
+
+/// #1300: the frame length has the same sum. It panicked only with overflow
+/// checks on; a release build wrapped and skipped the record.
+#[wasm_bindgen_test]
+fn a_huge_frame_length_is_not_a_candidate() {
+    let mut data = vec![0xFE, 0x7C, 0x02];
+    data.extend_from_slice(&u32::MAX.to_le_bytes());
+    data.push(0x00);
+    assert!(port::product::scan_framing_candidates(&data).is_empty());
+}

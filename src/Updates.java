@@ -1,0 +1,117 @@
+package io.github.local.prismview;
+import android.app.Activity;
+import android.content.*;
+import android.content.pm.*;
+import android.os.Environment;
+import android.os.SystemClock;
+import java.io.*;
+import java.net.*;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.net.ssl.HttpsURLConnection;
+import org.json.*;
+
+/** Public GitHub metadata only. No WebView URL, account, document, or token is accepted. */
+final class Updates {
+    interface Ui {void say(String text,String state);}
+    static final long CAP=100L*1048576;
+    private final Activity app; private final Ui ui; private final SharedPreferences prefs;
+    private final ExecutorService io=Executors.newSingleThreadExecutor();
+    private volatile boolean stopped,cancelled;private volatile HttpsURLConnection active;
+    private String repo;private final List<String> mirrors=new ArrayList<>();private volatile Release release;private boolean doing;
+    static class Release {String tag,link,hash;long length;}
+    Updates(Activity a,Ui u){app=a;ui=u;prefs=a.getSharedPreferences("updates",0);
+        try(InputStream in=a.getAssets().open("releases.json")){
+            JSONObject cfg=new JSONObject(new String(read(in,4096),"UTF-8"));repo=cfg.optString("repo","");JSONArray list=cfg.getJSONArray("mirrors");for(int i=0;i<Math.min(list.length(),3);i++){String base=list.getString(i);if(base.matches("https://[a-z0-9.-]+/"))mirrors.add(base);}
+        }catch(Exception ignored){repo="";mirrors.clear();}
+    }
+    private static byte[] read(InputStream in,int max)throws IOException{ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(n+out.size()>max)throw new IOException();out.write(b,0,n);}return out.toByteArray();}
+    private void say(String text,String state){if(!stopped&&(!cancelled||state.equals("hide")))ui.say(text,state);}
+    synchronized void check(final boolean manual){
+        if(doing||stopped)return;cancelled=false;
+        if(!repo.matches("[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}")){if(manual)say("尚未配置公开仓库","status");return;}
+        if(!manual){if(!enabled())return; long age=System.currentTimeMillis()-prefs.getLong("checked",0);if(age>=0&&age<12*3600000L){if(release!=null)say("可更新 "+release.tag+" · 下载","offer");return;}}
+        prefs.edit().putLong("checked",System.currentTimeMillis()).apply();
+        doing=true;cancelled=false;if(manual)say("检查版本…","status");
+        io.execute(new Runnable(){public void run(){try{
+            String installed=app.getPackageManager().getPackageInfo(app.getPackageName(),0).versionName;
+            boolean beta=installed.contains("-beta.");
+            String api="https://api.github.com/repos/"+repo+(beta?"/releases?per_page=20":"/releases/latest");
+            HttpsURLConnection c=open(api,false,false);String response;
+            try(InputStream in=c.getInputStream()){response=new String(read(in,2097152),"UTF-8");}finally{c.disconnect();}
+            if(cancelled)return;JSONArray releases=beta?new JSONArray(response):new JSONArray().put(new JSONObject(response));Release r=null;boolean missing=false;
+            for(int i=0;i<releases.length();i++){try{Release item=parse(releases.getJSONObject(i),installed);if(item!=null&&(r==null||ReleaseVersion.newer(item.tag.replaceFirst("^v",""),r.tag.replaceFirst("^v",""))))r=item;}catch(IOException invalid){missing=true;}}
+            if(r==null&&missing)throw new IOException();release=r;
+            if(r!=null){prefs.edit().remove("checked").apply();say("可更新 "+r.tag+" · 下载","offer");}else if(manual)say("已是当前通道最新版本","status");
+        }catch(FileNotFoundException absent){if(manual&&!cancelled)say("暂无公开版本","status");}catch(Exception e){if(manual&&!cancelled)say("检查失败，请稍后重试","status");}finally{finish();}}});
+    }
+    boolean mirrorEnabled(){return prefs.getBoolean("mirrors",true);}
+    void setMirrors(boolean value){prefs.edit().putBoolean("mirrors",value).apply();if(!value)cancel();}
+    boolean enabled(){return prefs.getBoolean("enabled",false);}
+    void enable(boolean yes){prefs.edit().putBoolean("enabled",yes).apply();if(yes)check(false);else cancel();}
+    synchronized void finish(){doing=false;active=null;}
+    void cancel(){cancelled=true;final HttpsURLConnection c=active;if(c!=null)new Thread(new Runnable(){public void run(){c.disconnect();}}).start();say("","hide");}
+    synchronized void close(){stopped=true;cancel();io.shutdownNow();}
+    private Release parse(JSONObject j,String installed)throws Exception{
+        if(j.optBoolean("draft"))return null;
+        String tag=j.getString("tag_name"),ver=tag.replaceFirst("^v","");
+        if(!ReleaseVersion.accepts(ver,j.optBoolean("prerelease"),installed))return null;
+        JSONArray assets=j.getJSONArray("assets");String base="https://github.com/"+repo+"/releases/download/"+tag+"/";
+        for(int i=0;i<assets.length();i++){
+            JSONObject a=assets.getJSONObject(i);String name=a.optString("name"),digest=a.optString("digest");long size=a.optLong("size");
+            if(!name.equals("Prism-"+ver+".apk")||!digest.matches("sha256:[a-f0-9]{64}")||size<1||size>CAP||!a.optString("browser_download_url").equals(base+name))continue;
+            Release r=new Release();r.tag=tag;r.hash=digest.substring(7);r.length=size;r.link=base+name;return r;
+        }throw new IOException("No authenticated asset");
+    }
+    private HttpsURLConnection open(String src,boolean test,boolean apk)throws Exception{
+        URL u=new URL(src);for(int redirect=0;redirect<5;redirect++){
+            if(stopped||cancelled||Thread.interrupted())throw new IOException();
+            if(!ReleaseVersion.allowed(u,apk,mirrorEnabled()?mirrors:Collections.<String>emptyList()))throw new IOException();
+            HttpsURLConnection c=(HttpsURLConnection)u.openConnection();if(!test)active=c;
+            c.setConnectTimeout(test?3500:9000);c.setReadTimeout(test?3500:15000);c.setUseCaches(false);c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent","PrismCAD-Android");c.setRequestProperty("Accept",apk?"application/octet-stream":"application/vnd.github+json");c.setRequestProperty("Accept-Encoding","identity");if(test)c.setRequestProperty("Range","bytes=0-65535");
+            try{int status=c.getResponseCode();if(status==404&&!apk)throw new FileNotFoundException();if(status==200)return c;if(test&&status==206&&c.getHeaderField("Content-Range")!=null&&c.getHeaderField("Content-Range").startsWith("bytes 0-"))return c;
+                if(status<300||status>=400||c.getHeaderField("Location")==null)throw new IOException();u=new URL(u,c.getHeaderField("Location"));
+            }catch(Exception e){c.disconnect();throw e;}c.disconnect();
+        }throw new IOException();
+    }
+    private List<String> choices(final Release r)throws Exception{
+        List<String> urls=ReleaseVersion.routes(r.link,mirrors,mirrorEnabled());if(urls.size()==1)return urls;
+        ExecutorService pool=Executors.newFixedThreadPool(urls.size());CompletionService<String> probes=new ExecutorCompletionService<>(pool);
+        final int threshold=(int)Math.min(r.length,65536);
+        for(final String src:urls)probes.submit(new Callable<String>(){public String call()throws Exception{
+            HttpsURLConnection c=open(src,true,true);try(InputStream in=c.getInputStream()){
+                if(in.read()!='P'||in.read()!='K')throw new IOException();int sum=2;byte[] b=new byte[8192];while(sum<threshold&&!cancelled){int n=in.read(b,0,Math.min(b.length,threshold-sum));if(n<0)throw new IOException();sum+=n;}return src;
+            }finally{c.disconnect();}
+        }});
+        try{long deadline=SystemClock.elapsedRealtime()+5600;
+            for(int i=0;i<urls.size();i++){if(cancelled)throw new IOException();Future<String> f=probes.poll(Math.max(1,deadline-SystemClock.elapsedRealtime()),TimeUnit.MILLISECONDS);if(f==null)break;
+                try{String best=f.get();urls.remove(best);urls.add(0,best);break;}catch(ExecutionException ignored){} }
+        }finally{pool.shutdownNow();}return urls;
+    }
+    synchronized void download(){
+        final Release r=release;if(stopped||doing||r==null)return;doing=true;cancelled=false;
+        io.execute(new Runnable(){public void run(){File tmp=null;try{
+            say("测速中 · 点此取消","busy");List<String> urls=choices(r);
+            File dir=new File(app.getCacheDir(),"verified-updates");if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
+            File[] old=dir.listFiles();if(old!=null)for(File f:old)if(f.isFile()&&!f.equals(ready))f.delete();tmp=File.createTempFile("prism-",".apk",dir);
+            for(String src:urls){if(cancelled||stopped)return;try{fetch(src,r,tmp);if(cancelled||stopped)return;
+                File out=new File(dir,"Prism-"+r.tag+".apk");if(!tmp.renameTo(out))throw new IOException();
+                ready=out;say("已验证 · 点此另存 APK","save");return;
+            }catch(Exception retry){if(!cancelled)say("换线路重试 · 点此取消","busy");}}
+            throw new IOException();
+        }catch(Exception e){if(!cancelled)say("下载或验证失败 · 重试","offer");}finally{if(tmp!=null)tmp.delete();finish();}}});
+    }
+    volatile File ready;
+    private void fetch(String src,Release r,File tmp)throws Exception{
+        MessageDigest md=MessageDigest.getInstance("SHA-256");HttpsURLConnection c=open(src,false,true);long total=0;int last=-1;
+        try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(tmp)){
+            int n;byte[] b=new byte[65536];while((n=in.read(b))!=-1){total+=n;if(cancelled||stopped||total>r.length)throw new IOException();out.write(b,0,n);md.update(b,0,n);int pct=(int)(total*100/r.length);if(pct>=last+2){say((src.equals(r.link)?"直连":"镜像")+" "+pct+"% · 取消","busy");last=pct;}}
+        }finally{c.disconnect();active=null;}
+        StringBuilder hash=new StringBuilder();for(byte b:md.digest())hash.append(String.format(Locale.US,"%02x",b&255));
+        if(total!=r.length||!r.hash.equals(hash.toString()))throw new IOException();
+        PackageManager pm=app.getPackageManager();PackageInfo now=pm.getPackageInfo(app.getPackageName(),PackageManager.GET_SIGNATURES),apk=pm.getPackageArchiveInfo(tmp.getAbsolutePath(),PackageManager.GET_SIGNATURES);
+        if(apk==null||!now.packageName.equals(apk.packageName)||apk.versionCode<=now.versionCode||!r.tag.replaceFirst("^v","").equals(apk.versionName)||now.signatures==null||now.signatures.length==0||!Arrays.equals(now.signatures,apk.signatures))throw new IOException();
+    }
+}

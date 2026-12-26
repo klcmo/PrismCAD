@@ -1,0 +1,16 @@
+[package]
+name="prism-nx"
+version="0.1.0"
+edition="2021"
+[lib]
+crate-type=["cdylib"]
+[dependencies]
+ferrojt={path="../FerroJT-main/crates/ferrojt"}
+cadmpeg-codec-nx="=0.7.17"
+cadmpeg-ir="=0.7.17"
+cadmpeg-core="=0.7.17"
+[profile.release]
+opt-level="s"
+panic="abort"
+debug=0
+strip=true

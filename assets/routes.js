@@ -1,0 +1,1 @@
+const routes=new Map(Object.entries({"jt":"nxreader","prt":"nxreader","dwg":"dwg","step":"cad","stp":"cad","iges":"cad","igs":"cad","brep":"cad","catpart":"cardis"}));

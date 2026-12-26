@@ -1,0 +1,66 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/ferrojt",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "Read OpenJT (JT) and glTF files, and write glTF, USD and OpenJT."
+repository = "https://github.com/jriegel/FerroJT"
+authors = ["Juergen Riegel"]
+keywords = ["jt", "openjt", "cad", "gltf", "glb", "usd", "converter"]
+categories = ["parser-implementations", "graphics", "data-structures"]
+
+[workspace.dependencies]
+# internal
+ferrojt = { path = "crates/ferrojt", version = "0.1.0" }
+
+# core library
+thiserror = "2.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+flate2 = "1.1"
+half = "2.7"
+bytemuck = { version = "1.25", features = ["derive"] }
+tracing = "0.1"
+rayon = "1.12"
+gltf-json = { version = "1.4", features = ["extras", "names"] }
+base64 = "0.22"
+lzma-rs = "0.3"
+
+# export / import
+gltf = "1.4"
+
+# apps
+clap = { version = "4.6", features = ["derive", "env"] }
+anyhow = "1.0"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+indicatif = "0.18"
+
+# viewer — kiss3d 0.47 pins egui 0.36; a direct egui dep MUST stay on 0.36 or
+# `Window::draw_ui` gets a second, incompatible egui.
+kiss3d = { version = "0.47", features = ["egui"] }
+egui = "0.36"
+rfd = "0.17"
+# No codec is needed: the viewport backdrop is generated in memory, and kiss3d
+# already pulls `image` in, so this only names the type the viewer uses.
+image = { version = "0.25", default-features = false }
+webbrowser = "1.2"
+
+# python bindings — abi3-py311 is the floor because the mesh arrays implement the
+# buffer protocol: `__getbuffer__` is only compiled into a stable-ABI extension
+# from CPython 3.11 on (pyo3 `trampoline.rs` gates it on `Py_3_11`).
+pyo3 = { version = "0.30", features = ["abi3-py311"] }
+
+# NOTE: `panic = "abort"` is deliberately *not* used: the Python extension catches
+# panics at the FFI boundary and surfaces them as Python exceptions.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[profile.bench]
+debug = true
