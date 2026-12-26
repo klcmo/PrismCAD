@@ -1,4 +1,7 @@
 # 棱镜看图 2.2.0
+
+> 本文档是 1.0 公开版之前内部开发历程的归档，用于追溯各引擎的来源、版本和重建方式。对外版本号从 1.0.0-beta.1 重新编号，功能汇总见 [CHANGELOG](CHANGELOG.md)。
+
 原应用代码按 GPL-3.0-or-later 发布，本版与 CARDIS 的组合作品遵循 AGPLv3（assets/cardis-license）及 GPLv3 第 13 条，见 assets/LICENSE。独立项目，并非 Sculta 官方客户端。
 Sculta 0.5.1：https://github.com/wrong-nebula/sculta ，upstream.tar.gz 为 v0.5.1 Rust 源码和构建脚本，package/ 为 npm sculta-3d 0.5.1 实际使用的发布包，WASM 使用 npm 版本。pack.cjs 将 edge.mjs 转成经典 Worker 脚本并内嵌 WASM。Three.js r160 与 dxf-parser 1.1.2 按 MIT 授权，见 assets/*-license，d.tgz 含 DXF 解析器源码。
 Ubuntu 24.04 arm64，Node 18+、JDK17、Android SDK android-23 android.jar、aapt、dx(com.android.dx.jar)、zipalign、apksigner、openssl、unzip。运行 node pack.cjs && node check.cjs && bash build.sh。可用 ANDROID_JAR、JAVA_HOME、TOOL_JARS 覆盖路径。首次构建会在上层目录自动创建自己的签名密钥，请妥善保管。应用无需网络权限。
@@ -17,7 +20,7 @@ Ubuntu 24.04 arm64，Node 18+、JDK17、Android SDK android-23 android.jar、aap
 
 源码含已构建资产，直接 bash build.sh 即可打包。重建 Worker：node pack.cjs；安装 esbuild 0.25.12 后执行 ESBUILD=/绝对路径/esbuild bash precision-build.sh 。可选 node make-demo.mjs 生成实体示例。建议 Node 22+，Node 18.19 测试请使用 node --experimental-wasm-return-call precise-check.cjs、node --experimental-wasm-return-call core-ui-check.cjs；node drawing-check.cjs。后者分别测试内核、模拟 Bridge 和基本文字/图层，非安卓真机测试。
 
-STEP/STP、文本 BREP 先通过旧导入模块预览，再按需从原始文件重读实体，不把网格反向拼成实体。实体分析针对全部几何，重叠不扣除。IGES 预览仍为网格。HLR 投影最终以折线绘制；DWG/DXF 绘图非完整工程复现。PaperActivity 只缓存一个 PDF 本地副本并按页光栅化，不支持加密 PDF。普通 3D 保留原有浏览功能，未新增动画。\n
+STEP/STP、文本 BREP 先通过旧导入模块预览，再按需从原始文件重读实体，不把网格反向拼成实体。实体分析针对全部几何，重叠不扣除。IGES 预览仍为网格。HLR 投影最终以折线绘制；DWG/DXF 绘图非完整工程复现。PaperActivity 只缓存一个 PDF 本地副本并按页光栅化，不支持加密 PDF。普通 3D 保留原有浏览功能，未新增动画。
 2.0.1：方向立方体点击切换视角，拖动旋转，长按移动；说明窗口可归位。
 
 2.1.0：集成方向立方体可见性修复、单击直线测长、XYZ 分量测量、按住 320 ms 放大取点、平面与曲面识别、标注撤销重做及二维校准。STEP、STP、文本 BREP 原模型上按需调用 OCCT，选直线和曲面前需恢复全部零件并关闭剖切；网格只能量特征边，曲面上的网格边可能是弦。DWG/DXF 的 LINE 和无凸度折线可单点取长度，校准用最近一次有效长度。其他图片和 PDF 按当前页校准，不可替代工程原图。三维 GLB / glTF 材质模式只读自包含资源，工程模式仍是独立网格。使用系统发送/打开的文件需提供可读的 content URI 与可识别的文件名。不含 AI。

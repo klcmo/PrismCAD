@@ -33,4 +33,4 @@
 
 网格和图片测量不能替代加工原图。更新检查默认关闭。[隐私与更新](docs/UPDATES.md)
 
-[使用手册](docs/USER_GUIDE.md) · [构建](docs/BUILD.md) · [更新记录](CHANGELOG.md) · [贡献](CONTRIBUTING.md) · [许可](THIRD_PARTY_NOTICES.md)
+[使用手册](docs/USER_GUIDE.md) · [构建](docs/BUILD.md) · [更新记录](CHANGELOG.md) · [贡献](CONTRIBUTING.md) · [安全](SECURITY.md) · [许可](THIRD_PARTY_NOTICES.md) · [反馈](https://github.com/klcmo/PrismCAD/issues)

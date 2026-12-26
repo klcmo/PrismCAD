@@ -1,4 +1,4 @@
-# Prism 2.4.0 工程文档层
+# Prism 工程文档层
 
 当前实现是原有渲染及内核的整合，不是新的边界表示内核。工程文档仅涵盖工程模型和 DWG/DXF。PDF 与图片仍走各自的阅读器。
 
@@ -26,10 +26,10 @@
 
 `node --experimental-wasm-return-call test21.cjs`、`node --experimental-wasm-return-call core-ui-check.cjs`、`node assembly-check.cjs`：真实 OCCT 示例与模拟 WebView、坐标变换、装配及导出。未覆盖 Android 真机 GPU 和系统文件提供器。
 
-## 2.4.0 扩展
+## 性能扩展
 
 轻量路径使用无索引全量位置数组。大 STL 由 Worker 直接转移位置缓冲；对单组模型可按顶点簇构建短时显示代理，完成导航后恢复完整几何。OCCT Worker 单独计算选面三角化、真实圆边、沿法向厚度和实体公共体积。清单及紧凑包围盒来自原位置网格。测试与边界见 README.md。
 
-## 2.4.3  NX / JT
+## NX / JT
 
 NxArchive 检查成员与大小，MainActivity 的 nxBlock 在需要时将本地 wasm 传给 Worker。nx-reader.js 在独立实例内读取 NX 容器和 JT 预览，交给 EngineeringDocument 的是索引网格，绝不将诊断用的实体计数标为可用 B-Rep。详见 README。
