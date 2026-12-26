@@ -1,6 +1,6 @@
 # Prism · 棱镜看图
 
-在 Android 手机上看 CAD 图纸、旋转三维模型、测量尺寸。文件在本机解析，不用注册。
+在 Android 手机上用的看图工具：看 CAD 图纸、转三维模型、测尺寸。文件在本机解析，不用注册。
 
 **[下载 1.0 Beta 1](https://github.com/klcmo/PrismCAD/releases/tag/v1.0.0-beta.1)** · Android 8.0+ · 测试版，请保留原图。
 
