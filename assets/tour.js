@@ -12,74 +12,163 @@ function lessonDxf(){
  data.push(0,'ENDSEC',0,'EOF','');return new TextEncoder().encode(data.join('\r\n'));
 }
 function rememberLesson(){
- settings241.liveLesson=1;
+ settings241.practiceVersion=2;
  try{Bridge.saveSettings(JSON.stringify(settings241),$('rememberFiles').checked)}catch{}
 }
 function openTour(auto=false){
- if(!homeVisible()||document.querySelector('dialog[open]')||(auto&&settings241.liveLesson))return;
- const start=()=>openDocument('练习 · 双孔连接板.dxf','dxf',lessonDxf(),0,beginLesson);
- if(!model)return start();
- // Never silently replace the active drawing or its unsaved measurements.
- const box=$('tourConfirm');$('tourReplace').onclick=()=>{box.close();start()};box.showModal();
+ if(!homeVisible()||document.querySelector('dialog[open]')||(auto&&settings241.practiceVersion===2))return;
+ const box=$('lessonMenu');box.onclose=rememberLesson;
+ $('lesson2').onclick=()=>choose(true);$('lesson3').onclick=()=>choose(false);
+ $('lessonSkip').onclick=()=>box.close();box.showModal();
+ function choose(two){
+  box.close();if(!model)return loadLesson(two);
+  const confirm=$('tourConfirm');$('tourReplace').onclick=()=>{confirm.close();loadLesson(two)};confirm.showModal();
+ }
 }
+function loadLesson(two){
+ return two?openDocument('练习 · 双孔连接板.dxf','dxf',lessonDxf(),0,beginLesson):openDocument('练习 · 七件法兰组件','example',undefined,0,beginLesson);
+}
+let activeLesson=null;
 function beginLesson(doc){
- const holes=[...(drawing2d?.circles||[])].sort((a,b)=>a.center.x-b.center.x);
- if(doc!==currentDoc||holes.length!==2||!flat||!doc.sheet?.nativeMM)return done('练习图未能识别，请返回首页重试');
- const dlg=$('tour'),spot=$('tourSpot'),next=$('tourNext'),pause=$('tourPause');
- let stage=0,tick=0,paused=$('reduceMotion').checked||!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,practice=false;
- const labels=[['双指放大，单指平移','观察左孔。双指向外分开，可以放大局部。'],['回到全图','点底部「复位」，让整张图重新居中。'],['打开测量','点底栏「测量」，展开常用测量工具。'],['选择圆径','点「圆径」，再点圆周。注意不要点圆心。'],['点左孔的圆周','圆周亮起后，图上会显示直径和半径。'],['再点右孔的圆周','连续选择两个孔，就能量出圆心之间的距离。'],['轮到你了','']];
- function point(i){const h=holes[i];return project(h.center.clone().add(new V(0,-h.radius,0)))}
- function locate(){
-  if(!dlg.open)return;
-  let x,y;const target=[null,$('fit'),$('flatMeasure'),document.querySelector('#quickModes [data-mode="cadCircle"]')][stage];
-  spot.hidden=stage===6;
-  if(spot.hidden)return;
-  if(target){const r=target.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}
-  else{const r=view.getBoundingClientRect();[x,y]=point(stage===5?1:0);x+=r.left;y+=r.top}
-  spot.style.left=x+'px';spot.style.top=y+'px';
- }
- function zoomLeft(){
-  const [x,y]=project(holes[0].center),z=2.15;
-  flyTo(yaw,pitch,z,(panX+lastW/2-x)*z/zoom,(panY+lastH/2-y)*z/zoom,680);
- }
- function schedule(){
-  clearTimeout(tick);pause.textContent=paused?'继续':'暂停';
-  if(!paused&&!document.hidden&&stage<6)tick=setTimeout(advance,stage===3?3500:3100);
- }
- function present(){
-  $('tourCount').textContent=stage<6?`实图演示  ${stage+1} / 6`:'演示完成';
-  $('tourTitle').textContent=labels[stage][0];$('tourBody').textContent=labels[stage][1];
-  next.textContent=stage===6?'自己试试':'下一步';pause.hidden=stage===6;
-  $('tourSkip').textContent=stage===6?'回首页':'跳过';
-  spot.setAttribute('aria-label',labels[stage][0]);locate();schedule();
- }
- function advance(){
-  if(!dlg.open||doc!==currentDoc)return;
-  if(stage===6){practice=true;dlg.close();return}
-  if(stage===0)zoomLeft();
-  if(stage===1)$('fit').onclick();
-  if(stage===2)$('flatMeasure').onclick();
-  if(stage===3){$('method').value='cadCircle';$('method').onchange();$('fold').onclick();reset()}
-  if(stage===4||stage===5){
-   const n=ruler.records.length;rulerPick(...point(stage-4));
-   if(ruler.records.length!==n+1){paused=true;schedule();$('tourBody').textContent='未捕捉到圆周，点下一步重新选取。';return}
-   const result=recordResult(ruler.records.at(-1)).text;
-   if(stage===4)labels[5][1]=`左孔 ${result}。再点右孔边缘量孔距。`;
-   else labels[6][1]=`${result}。点「自己试试」清除演示标注，在这张图上重新量一次。`;
+ const two=flat,holes=[...(drawing2d?.circles||[])].sort((a,b)=>a.center.x-b.center.x);
+ if(doc!==currentDoc||(two?holes.length!==2||!doc.sheet?.nativeMM:!assembly||assembly.items.length<2))return done('练习加载失败，请返回首页重试');
+ const root=$('tour'),screen=$('lessonPad'),spot=$('tourSpot'),coach=$('tourCoach'),next=$('tourNext'),auto=$('tourPause');
+ const steps=two?[
+ ['pan','移动图纸','一根手指在图上拖动，让连接板跟着手指走。'],
+ ['zoom','放大图纸','两指放在图上，向外分开。'],
+ ['fit','找回整张图','点底部「复位」。放大后迷失位置也用它。'],
+ ['flatMeasure','打开测量','点底部「测量」。'],
+ ['smart','选择智能测量','点「智能」，同一工具可以选直线和圆。'],
+ ['fold','收起面板','点「收起」，腾出画面，测量仍然开启。'],
+ ['line','选一段直线','轻点连接板下方长边的中段，不用分别点两个端点。'],
+ ['left','选左孔','点左边圆孔的边线，不是圆心。'],
+ ['right','再选右孔','点右孔的边线，读取两个圆心之间的距离。']
+ ]:[
+ ['rotate','转动组件','单指在模型上左右拖动，看看法兰的侧面。'],
+ ['zoom','放大模型','双指向外分开，把模型放大。'],
+ ['move','平移模型','两根手指一起向同一方向拖动。'],
+ ['fit','恢复初始视角','点底部「复位」，让整个组件回到画面中央。'],
+ ['select','选中零件','轻点任意实体表面，选中的零件会变橙色。'],
+ ['clear','取消选择','再点一次橙色零件，或点模型外的空白处。'],
+ ['again','选择要单独看的零件','点一个零件，接下来只看它。'],
+ ['partsBtn','打开装配工具','点底部「装配」，查看所选零件的操作。'],
+ ['isolate','只看所选零件','点「隔离」，暂时隐藏其他零件。'],
+ ['allParts','恢复整个组件','点「全部还原」，让所有零件重新显示。']
+ ];
+ const gestures=['pan','rotate','zoom','move'],picks=['line','left','right','select','clear','again'];
+ let index=0,playing=false,timer=0,settle=0,anchor=null,frame=0,feedback='',savedPan=$('panOnly').checked,partPoint=null;
+ const key=()=>steps[index]?.[0]||'end';
+ const target=k=>k==='smart'?document.querySelector('#quickModes [data-mode="smart"]'):$(k);
+ const local=(x,y)=>{const b=view.getBoundingClientRect();return [x-b.left,y-b.top]};
+ function guidePoint(k){
+  if(k==='line')return project(new V(50,0,0).sub(ruler.mid).divideScalar(ruler.r));
+  if(k==='left'||k==='right'){const h=holes[k==='left'?0:1];return project(h.center.clone().add(new V(0,-h.radius,0)))}
+  if(k==='clear'&&partPoint&&partAt(...partPoint)===assembly.selected)return partPoint;
+  if(k==='clear')return [lastW*.08,lastH*.54];
+  // Hit-test the visible mesh rather than pointing at a fixed empty hole.
+  for(const a of [[.72,.5],[.28,.5],[.5,.62],[.5,.36],[.63,.6],[.36,.4]]){
+   const p=[lastW*a[0],lastH*a[1]];if(partAt(...p)>=0)return p;
   }
-  stage++;present();
+  return project(assembly.items[2].box.getCenter(new V()).add(new V(.25,0,0)));
  }
- function resize(){if(dlg.open){draw();locate()}}
- function visibility(){if(document.hidden){paused=true;schedule()}}
- next.onclick=spot.onclick=advance;pause.onclick=()=>{paused=!paused;schedule()};$('tourSkip').onclick=()=>dlg.close();
- dlg.onclose=()=>{
-  clearTimeout(tick);window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',visibility);
-  spot.onclick=next.onclick=pause.onclick=dlg.onclose=null;
-  if(doc!==currentDoc)return;
-  stopFlight();resetRuler();reset();
-  if(practice){draw();done('试着先点左孔边缘，再点右孔边缘')}
-  else{if(cad.tool)panel('');goStart()}
+ function locate(){
+  const k=key();spot.hidden=k==='end';if(spot.hidden)return;
+  const b=view.getBoundingClientRect();let x,y;
+  if(gestures.includes(k)){x=b.left+lastW*.5;y=b.top+lastH*.55}
+  else if(picks.includes(k)){[x,y]=guidePoint(k);x+=b.left;y+=b.top}
+  else{const t=target(k),r=t.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}
+  spot.style.left=x+'px';spot.style.top=y+'px';spot.dataset.action=k;
+  const r=coach.getBoundingClientRect();coach.classList.toggle('low',y<r.height+16&&x<r.right&&x>r.left);
+ }
+ function schedule(){clearTimeout(timer);if(playing&&!document.hidden&&key()!=='end')timer=setTimeout(demo,3000)}
+ function present(){
+  const k=key(),end=k==='end';anchor=null;
+  if(end)playing=false;
+  $('tourCount').textContent=(two?'2D 图纸':'3D 模型')+(end?' · 完成':`  ${index+1} / ${steps.length}`);
+  $('tourTitle').textContent=end?(two?'已量出直径与孔距':'已完成选件和隔离'):steps[index][1];
+  $('tourBody').textContent=(feedback?feedback+' · ':'')+(end?'留下自由练习，或换一课。':steps[index][2]);
+  next.textContent=end?'自由练习':'演示这步';auto.textContent=end?(two?'学 3D':'学 2D'):(playing?'暂停':'自动演示');
+  $('tourSkip').textContent=end?'回首页':'退出';
+  if(!end&&!gestures.includes(k)&&!picks.includes(k))target(k).scrollIntoView?.({block:'nearest'});
+  locate();clearTimeout(settle);settle=setTimeout(()=>{if(activeLesson===endLesson)locate()},230);schedule();
+ }
+ function pass(msg=''){feedback=msg;index++;present()}
+ function miss(text){$('tourBody').textContent=text;playing=false;auto.textContent='自动演示';clearTimeout(timer)}
+ function pick(k,x,y){
+  if(two){
+   if(k==='line'){
+    const [cx,cy]=guidePoint(k);if(Math.abs(y-cy)>17||Math.abs(x-cx)>lastW*.39)return miss('点最下方的长直线，靠近亮圈即可。');
+    x=cx;y=cy;
+   }else{
+    const h=holes[k==='left'?0:1],[cx,cy]=project(h.center),r=h.radius*lastW/(camera.right-camera.left),d=Math.hypot(x-cx,y-cy);
+    if(!d||Math.abs(d-r)>Math.min(r*.72,17))return miss('点亮圈所在的圆周，避开圆心。');
+    x=cx+(x-cx)*r/d;y=cy+(y-cy)*r/d;
+   }
+   const n=ruler.records.length;rulerPick(x,y);const rec=ruler.records.at(-1);
+   if(ruler.records.length===n||rec.mode!==({line:'line',left:'cadCircle',right:'centers'})[k])return miss('未选中，点「演示这步」看一下。');
+   pass(recordResult(rec).text);
+  }else{
+   const id=partAt(x,y);
+   if(k==='clear'){
+    if(id>=0&&id!==assembly.selected)return miss('这是另一件。点橙色零件或空白处取消。');
+    choosePart(x,y);return pass('已取消选择');
+   }
+   if(id<0)return miss('这里是空白处。试试点法兰的实心表面。');
+   choosePart(x,y);partPoint=[x,y];pass('选中 '+assembly.items[id].name);
+  }
+ }
+ function control(k){
+  const button=target(k);if(!button||button.disabled)return miss('请先完成上一步，或退出后重新进入。');
+  button.click();
+  if(k==='fit')reset();
+  if(k==='smart'&&ruler.mode!=='smart')return miss('请再点一次「智能」。');
+  if(k==='allParts')panel('');
+  pass(k==='isolate'?'只剩所选零件':'');
+ }
+ function demo(){
+  if(activeLesson!==endLesson)return;
+  const k=key();if(k==='end')return endLesson('stay');
+  if(picks.includes(k))return pick(k,...guidePoint(k));
+  if(!gestures.includes(k))return control(k);
+  const a=k==='rotate'?0.85:0,z=k==='zoom'?1.45:zoom,dx=k==='pan'||k==='move'?lastW*.13:0;
+  flyTo(yaw+a,pitch,z,panX+dx,panY,550);pass();
+ }
+ function touch(e){
+  const k=key();if(!gestures.includes(k))return;
+  if(e.type==='touchstart'){
+   if(playing){playing=false;clearTimeout(timer);auto.textContent='自动演示'}
+   anchor={n:e.touches.length,x:panX,y:panY,z:zoom,a:yaw,b:pitch};surface.ontouchstart(e);return;
+  }
+  if(e.type==='touchmove'){if(anchor)surface.ontouchmove(e);return}
+  surface.ontouchend(e);if(e.touches.length||!anchor)return;
+  const s=anchor;anchor=null;if(e.type==='touchcancel')return;
+  if(e.cancelable)e.preventDefault();
+  const delta=Math.hypot(panX-s.x,panY-s.y);
+  const ok=k==='zoom'?s.n===2&&zoom>s.z*1.06:k==='rotate'?s.n===1&&Math.hypot(yaw-s.a,pitch-s.b)>.12:k==='pan'?s.n===1&&delta>12:s.n===2&&delta>12&&Math.abs(zoom/s.z-1)<.24;
+  if(ok)pass();else miss(steps[index][2]+' 也可以点「演示这步」。');
+ }
+ screen.onclick=e=>{
+  const k=key();if(k==='end'||gestures.includes(k))return;
+  if(picks.includes(k))return pick(k,...local(e.clientX,e.clientY));
+  const r=target(k).getBoundingClientRect();if(e.clientX<r.left-6||e.clientX>r.right+6||e.clientY<r.top-6||e.clientY>r.bottom+6)return miss('请点亮圈标出的按钮。');control(k);
  };
- window.addEventListener('resize',resize);document.addEventListener('visibilitychange',visibility);
- dlg.showModal();rememberLesson();present();
+ function resize(){window.cancelAnimationFrame?.(frame);frame=window.requestAnimationFrame(()=>{if(activeLesson===endLesson){draw();locate()}})}
+ function hidden(){if(document.hidden&&playing){playing=false;present()}}
+ function endLesson(action='home'){
+  if(activeLesson!==endLesson)return;
+  activeLesson=null;clearTimeout(timer);clearTimeout(settle);window.cancelAnimationFrame?.(frame);
+  window.removeEventListener('resize',resize);document.removeEventListener('visibilitychange',hidden);
+  for(const type of events)screen.removeEventListener(type,touch);
+  screen.onclick=next.onclick=auto.onclick=$('tourSkip').onclick=null;root.hidden=true;last=null;stopFlight();
+  if(currentDoc!==doc)return;
+  $('panOnly').checked=savedPan;
+  if(action==='stay'){if(two){resetRuler();draw();done('点直线或圆周试试，轻点浮条可展开测量')}else done('轻点零件选中，长按打开快捷操作');return}
+  if(cad.tool)panel('');resetRuler();if(!two)visibility('reset');reset();goStart();
+  if(action==='switch')loadLesson(!two);
+ }
+ const events=['touchstart','touchmove','touchend','touchcancel'];
+ for(const type of events)screen.addEventListener(type,touch,{passive:type!=='touchend'});
+ next.onclick=demo;auto.onclick=()=>{if(key()==='end')return endLesson('switch');playing=!playing;present();if(playing)demo()};
+ $('tourSkip').onclick=()=>endLesson();window.addEventListener('resize',resize);document.addEventListener('visibilitychange',hidden);
+ activeLesson=endLesson;$('panOnly').checked=false;root.hidden=false;present();
 }

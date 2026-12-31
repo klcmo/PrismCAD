@@ -26,8 +26,20 @@ button:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-
 @media(max-width:360px){#startPage .headAction{width:54px;gap:3px}#docHeader button{padding:0 4px}#panel .pieceRow button,#panel .controls button{padding:0 4px;font-size:12px}}
 @media(max-height:450px){#panel button,#panel select{min-height:35px}#menuDlg .actions{grid-template-columns:repeat(4,minmax(0,1fr))}#menuDlg{max-width:650px}}
 #startPage #tourReplay{font-size:13px;color:var(--mint);min-height:42px}
-body #tour[open]{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:inherit;animation:none;box-shadow:none}
-body #tour::backdrop{background:transparent;animation:none}
+#lessonMenu #lesson2,#lessonMenu #lesson3{width:100%;display:flex;align-items:center;gap:12px;margin:10px 0;text-align:left;min-height:80px;height:auto;padding:12px;font-size:16px;font-weight:600}
+#lessonMenu svg{width:40px;flex:none;fill:none;stroke:var(--mint);stroke-width:1.7;stroke-linejoin:round}
+#lessonMenu span{flex:1}#lessonMenu small{display:block;font:400 12px/1.5 system-ui;color:var(--gray);letter-spacing:0;margin-top:5px}
+#tour{position:fixed;inset:0;z-index:50;overflow:hidden}
+#lessonPad{position:absolute;inset:0;touch-action:none;-webkit-tap-highlight-color:transparent}
+#tourSpot{pointer-events:none;box-sizing:border-box}
+#tour #tourCoach.low{top:auto;bottom:8px}
+#tour #tourSpot[data-action=zoom]:before,#tour #tourSpot[data-action=move]:before{box-shadow:19px 0 0 #79efcf;transform:translateX(-10px)}
+#tour #tourSpot:is([data-action=zoom],[data-action=move],[data-action=rotate],[data-action=pan]){display:grid;place-items:center}
+#tour #tourSpot:before{position:absolute;left:50%;top:50%;margin:-4.5px}
+#tour #tourSpot:is([data-action=zoom],[data-action=move],[data-action=rotate],[data-action=pan]):after{content:'↔';position:absolute;left:-26px;right:-26px;inset-block:auto;top:-13px;height:60px;font:48px/60px system-ui;text-align:center;letter-spacing:0;color:var(--mint);border:0;animation:none;text-shadow:0 1px 4px #123}
+#tour #tourSpot[data-action=move]:after{content:'→'}
+#tour #tourSpot[data-action=rotate]:after{content:'↻'}
+#tour #tourSpot[data-action=zoom]:after{content:'⤢'}
 #tourCoach{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:min(94%,470px);padding:5px 14px 12px;background:#111c29fa;color:#f4f7ff;border:1px solid #38605e;border-radius:18px;box-shadow:0 6px 24px #0003}
 .paperTheme #tourCoach{background:#fff;color:#173144;border-color:#c3d5de}
 #tour .tourTools,#tour .tourStep{display:flex;align-items:center;gap:8px}
@@ -40,3 +52,7 @@ body #tour::backdrop{background:transparent;animation:none}
 @keyframes lessonPulse{from{transform:scale(.6);opacity:1}to{transform:scale(1.5);opacity:0}}
 @media(prefers-reduced-motion:no-preference){body:not(.still) #tourSpot:after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid #79efcf;animation:lessonPulse 1.3s infinite}}
 @media(max-height:490px){#tourCoach{width:45%;top:4px;left:5px;transform:none;padding:2px 9px 8px}#tour .tourTools button{height:30px}#tourBody{font-size:12px}#tourTitle{font-size:14px}#tour #tourNext{padding:0 6px;font-size:12px}}
+#tour #tourSpot:is([data-action=zoom],[data-action=move],[data-action=rotate],[data-action=pan]):after{font-size:32px;top:-32px}
+@keyframes lessonDrag{0%,15%{transform:translate(-50%,-50%) translateX(-24px)}75%,100%{transform:translate(-50%,-50%) translateX(24px)}}
+@keyframes lessonSpread{0%,15%{transform:translateX(-7px);box-shadow:14px 0 #79efcf}75%,100%{transform:translateX(-34px);box-shadow:68px 0 #79efcf}}
+@media(prefers-reduced-motion:no-preference){body:not(.still) #tour #tourSpot:is([data-action=pan],[data-action=rotate],[data-action=move]){animation:lessonDrag 1.6s ease-in-out infinite alternate}body:not(.still) #tour #tourSpot[data-action=zoom]:before{animation:lessonSpread 1.7s ease infinite}}

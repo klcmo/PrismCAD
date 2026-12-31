@@ -138,6 +138,7 @@ function compactView(on){
  immersive=on;document.body.classList.toggle('compact',on);quickTap=null;draw();
 }
 function viewerBack(){
+ if(typeof activeLesson==='function'){activeLesson();return true}
  clearTimeout(delayedClick);quickTap=null;
  const top=document.activeElement?.closest?.('dialog[open]')||Array.from(document.querySelectorAll('dialog[open]')).pop();
  if(!$('wait').hidden&&$('stopLoad').hidden===false){$('stopLoad').onclick();return true}
