@@ -13,7 +13,7 @@ for(const m of grid.matchAll(/<(h3|button)([^>]*)>([^<]*)<\/(?:button|h3)>/g)){
  const b=element();b.tagName=m[1].toUpperCase();b.textContent=m[3];b.dataset.section=m[2].match(/data-section="(.*?)"/)?.[1];b.dataset.kind=m[2].match(/data-kind="(.*?)"/)?.[1];b.dataset.words=m[2].match(/data-words="(.*?)"/)?.[1];b.id=m[2].match(/ id="(.*?)"/)?.[1];$('toolGrid').append(b);
 }
 function find(q){$('toolQuery').value=q;run('filterTools()');return $('toolGrid').children.filter(x=>!x.hidden).map(x=>x.textContent)}
-assert(find('怎么量孔径').includes('量孔径'));assert(find('找文字').includes('找文字'));assert(!find('爆炸图').includes('拆开看'));
+assert(find('怎么量孔径').includes('量孔径 / 孔距'));assert(find('找文字').includes('找文字'));assert(!find('爆炸图').includes('拆开看'));
 ctx.flat=false;ctx.assembly={selected:0,items:[{name:'螺栓',visible:true},{name:'垫圈',visible:true}]};assert(find('爆炸图').includes('拆开看'));assert(!find('找文字').includes('找文字'));assert(find('高清').includes('调画质'));
 run('partDockState()');assert(!$('partDock').hidden&&$('pickedName').textContent.includes('螺栓'));ctx.cad.tool='measure';run('partDockState()');assert($('partDock').hidden);
 console.log('副本与历史分离、另存、确认删除、开关联动、按任务找工具和选件条通过');
@@ -29,7 +29,7 @@ for(const flat of [true,false]){
   if(i===0)assert(!buttons.some(b=>b.textContent==='打开文件'));
   if(i===2)assert(buttons.some(b=>b.textContent==='打开文件'));
   if(i===3)assert(buttons.some(b=>b.textContent==='检查更新'));
-  assert(find('量孔径').includes('量孔径'));assert($('toolTabs').hidden);
+  assert(find('量孔径').includes('量孔径 / 孔距'));assert($('toolTabs').hidden);
  }
 }
 console.log('2D / 3D 分类不串页，跨类搜索与检查更新入口通过');

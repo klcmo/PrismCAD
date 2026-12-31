@@ -9,7 +9,7 @@ const env={flat:false,$:id=>els[id]};
 const js=fs.readFileSync('assets/ruler.js','utf8');
 vm.runInNewContext(js.slice(js.indexOf('function syncQuickModes'),js.indexOf('function updateMode')),env);
 const visible=()=>buttons.filter(b=>!b.hidden).map(b=>b.dataset.mode).join(',');
-env.syncQuickModes('smart');assert.equal(visible(),'smart,dist,angle,circle');
+env.syncQuickModes('smart');assert.equal(visible(),'smart,dist,angle,autoRound');
 const click=mode=>els.quickModes.onclick({target:buttons.find(b=>b.dataset.mode===mode)});
 click('smart');click('cadArea');assert.equal(changes,0);
 click('dist');click('dist');assert.equal(changes,1);assert.equal(els.method.value,'dist');

@@ -1,0 +1,66 @@
+/* Same colors, spacing and touch targets for the start page, viewer and sheets. */
+body{--soft:#95aabe;--panelInk:#eef6ff;--panelFace:#121e2bf7;--subtle:#91b4ce26;--tint:#79efcf13;--focus:#79efcf;--focusText:#062b28}
+body.paperTheme{--soft:#50687c;--panelInk:#142e40;--panelFace:#fff;--subtle:#163d5d22;--tint:#0875630d;--focus:#087563;--focusText:white}
+body[data-theme=dark]{--panelFace:#101418fa}
+button,summary,select{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:disabled{opacity:.47}
+#startPage .startInner{padding-top:clamp(18px,3.6vh,34px)}
+#startPage .startTop{gap:6px;margin-bottom:22px}
+#startPage .startBrand strong{font-size:20px;letter-spacing:1.4px}
+#startPage .headAction{height:44px;width:64px;gap:5px;background:none;border-color:transparent;color:var(--soft)}
+#startPage .headAction svg{width:17px;height:17px}
+#startPage .openTile{min-height:136px;border-radius:23px;padding:16px 22px;border-color:#76e8d046;background:linear-gradient(108deg,#123e3c,#143538 56%,#102938);box-shadow:0 8px 28px #0001}
+#startPage .openTile b{display:flex;align-items:center;gap:9px;font-size:23px;font-weight:650}
+.openArrow{width:24px;height:24px;border-radius:50%;padding:4px;fill:none;stroke:#123534;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;background:#83f1d4}
+#startPage .openTile .formats{font-size:12px;color:#bcdad6;letter-spacing:0}
+#startPage .homeShortcuts{gap:12px;margin:12px 0 16px}
+#startPage .homeShortcuts button{border:1px solid var(--subtle);background:var(--panelFace);min-height:76px;padding:11px 12px;gap:10px}
+#startPage .homeShortcuts svg{width:30px;height:30px;padding:5px;box-sizing:border-box;border-radius:10px;background:var(--tint);color:var(--mint)}
+#startPage .homeShortcuts small{font-size:11px;color:var(--soft)}
+#startPage #resumeDoc{border-color:var(--subtle);background:var(--tint)}
+#startPage #startRows{background:var(--panelFace);border-color:var(--subtle);border-radius:18px}
+#startPage .docLink+.docLink{border-color:var(--subtle)}
+#startPage .startSection{margin:14px 2px 5px}
+#docHeader{padding:4px 8px;border-bottom:1px solid var(--subtle)}
+#docHeader #name{color:var(--panelInk);font-size:15px;font-weight:550}
+#view nav,#view #panel{border-color:var(--subtle);background:var(--panelFace);box-shadow:0 7px 24px #0002}
+#view nav{width:min(calc(100% - 20px),450px);border-radius:20px;padding:5px;bottom:8px}
+#view nav button{border-radius:14px;font:500 12px system-ui;gap:4px;color:var(--panelInk)}
+#view nav button.active,#view nav #allTools.active{background:var(--tint);color:var(--mint);border-color:transparent}
+#view #panel{bottom:76px;max-height:calc(100% - 86px);border-radius:21px;padding:8px 12px 12px}
+#view #panel #dragHead{top:-8px;background:var(--panelFace);padding:3px 0;min-height:43px;margin-bottom:5px}
+#view #panel #dismiss{background:var(--subtle);color:var(--panelInk);border:none}
+#view #toolName{font-size:15px;letter-spacing:.4px}
+#view #panel #measure #quickModes{gap:3px;padding:3px;border-radius:15px;background:var(--subtle);margin:0 0 9px}
+#view #panel #measure #quickModes button{border:0;background:none;min-height:40px;height:auto;border-radius:12px;padding:0 2px;color:var(--panelInk);font-size:13px}
+#view #panel #measure #quickModes button.active{background:var(--focus);color:var(--focusText);font-weight:650}
+#view #panel .reading{border:1px solid var(--subtle);background:var(--tint);border-radius:15px;padding:11px 13px;margin-bottom:8px}
+#view #panel #result{margin:0;color:var(--mint);font:600 16px/1.38 system-ui;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#view #measureNext{flex:1;font-size:12px;color:var(--soft);line-height:1.45}
+#view #panel #measure #smartClear{flex:none;margin-left:auto;background:none;color:var(--mint);border:0;min-height:34px;height:34px;font-size:13px;padding:0 9px}
+#view #smartRow{align-items:center;gap:5px;margin:2px -4px -7px 0}
+#view #panel #measure #fieldHint{font-size:11px;line-height:1.4;color:var(--soft);padding:6px 2px 0}
+#view #panel #measure #otherMode{color:var(--panelInk);font-size:13px;min-height:40px;padding-left:10px;background:none;border-color:var(--subtle)}
+#view #panel #measure #markActions{border-top:1px solid var(--subtle);padding-top:7px}
+#view #panel #measure #markActions button{font-size:13px;min-height:42px;background:none;border-color:transparent;color:var(--panelInk)}
+#view #panel #measure #markActions #undoM,#view #panel #measure #markActions #calibrate{color:var(--mint);background:var(--tint)}
+#view #panel #measure #markActions #erase{color:#ee9788}.paperTheme #view #panel #measure #markActions #erase{color:#b64a30}
+#view #unfold{bottom:77px;max-width:94%;font-size:14px;min-height:46px}
+#menuDlg,#recDlg,#choices{border-radius:24px 24px 0 0}
+#choices:before,#menuDlg:before,#recDlg:before{content:'';display:block;flex:none;width:34px;height:4px;border-radius:6px;background:var(--soft);opacity:.35;margin:9px auto 5px}
+#menuDlg,#recDlg{padding-top:3px}
+#choices .choiceList button{padding:12px 14px;min-height:51px}
+#choices .choiceList button[aria-pressed=true]{font-weight:650}
+#choices .choiceHead{border:0;margin:0 0 4px;padding:0 4px 4px 10px}
+#menuDlg #toolGrid button{background:var(--tint);border-color:var(--subtle);color:var(--panelInk);border-radius:14px}
+#menuDlg #toolTabs .active{background:var(--tint);border-color:transparent}
+#menuDlg #toolTabs button{min-height:44px}
+@media(max-width:365px){#startPage .homeShortcuts button{padding:9px 7px;gap:6px}#startPage .homeShortcuts small{font-size:10px}#startPage .homeShortcuts svg{width:25px;height:25px}#view #panel #measure #quickModes button{font-size:12px}#startPage .headAction{width:56px}}
+@media(min-width:600px),(max-height:480px){#menuDlg,#recDlg,#choices{border-radius:18px}#choices:before,#menuDlg:before,#recDlg:before{display:none}#menuDlg,#recDlg{padding-top:12px}}
+@media(max-height:480px){#startPage .startInner{padding-top:6px}#startPage .startTop{margin-bottom:8px}#startPage .openTile{min-height:98px}#view nav{bottom:4px;padding:3px}#view #panel,#view #unfold{bottom:54px}#view #panel{max-height:calc(100% - 60px)}#view #panel .reading{padding:6px 10px}#view #panel #measure #quickModes button{min-height:34px}#view #panel #dragHead{min-height:36px}#choices .choiceList button{min-height:44px;padding-block:7px}}
+#view .reading .readout{display:flex;align-items:center;gap:6px}
+#view .readout #result{flex:1;min-width:0}
+#view #panel #measure .readout #copyMeasure{flex:0 0 auto;padding:0 9px;min-height:36px;height:36px;border:1px solid var(--subtle);background:var(--tint);color:var(--mint);margin:-5px -5px -5px 0;font-size:13px}
+/* Keep the worker's modal input lock but suppress flashing on short OCCT picks. */
+@keyframes showProbe{from{opacity:0}to{opacity:1}}
+body #solidDlg.quickProbe[open],body #solidDlg.quickProbe[open]::backdrop{animation:showProbe 1ms 220ms both}

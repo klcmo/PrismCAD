@@ -1,6 +1,6 @@
 // All anchors are kept in the normalized model coordinate system, not screen pixels.
 let ruler,holdPick=null,holdTimer,delayedTap=null;
-function rulerInit(m,mid,r){if(typeof frameInit==='function')frameInit();delayedTap=null;ruler={mid,r,straight:m.straight,raw:r,unit:cad.unit,records:[],points:[],undo:[],redo:[],mode:'dist',exact:null};$('method').value='dist';$('flatRound').hidden=$('flatArea').hidden=!flat;$('zLock').disabled=flat;$('calibrate').hidden=!flat;$('probeMode').disabled=true;$('flatMeasure').hidden=!flat;$('lock').value='free';$('snap').checked=false;cad.snap=false;updateMode();hideLens()}
+function rulerInit(m,mid,r){if(typeof frameInit==='function')frameInit();delayedTap=null;ruler={mid,r,straight:m.straight,raw:r,unit:cad.unit,records:[],points:[],undo:[],redo:[],mode:'dist',exact:null};$('method').value='dist';$('flatRound').hidden=$('flatArea').hidden=!flat;$('zLock').disabled=flat;$('calibrate').hidden=!flat;$('probeMode').disabled=true;$('flatMeasure').hidden=!flat;$('lock').value='free';$('snap').checked=flat;cad.snap=flat;$('autoRoundMode').hidden=flat;updateMode();hideLens()}
 function snapshot(){return {smart:ruler.smart,reference:ruler.reference,records:ruler.records.slice(),points:ruler.points.slice(),mode:ruler.mode,raw:ruler.raw,unit:ruler.unit,lock:$('lock').value}}
 function keep(){ruler.undo.push(snapshot());if(ruler.undo.length>80)ruler.undo.shift();ruler.redo=[]}
 function recall(from,to){if(!from.length)return;if(pickedPatch){clearPatch();draw()}to.push(snapshot());let s=from.pop();Object.assign(ruler,s);$('method').value=s.mode;$('lock').value=s.lock;updateMode();overlay()}
@@ -9,7 +9,7 @@ function syncQuickModes(mode){
  if(!bar?.querySelectorAll)return;
  for(const button of bar.querySelectorAll('button')){
   const key=button.dataset.mode;
-  button.hidden=key.startsWith('cad')?!flat:key==='circle'&&flat;
+  button.hidden=key.startsWith('cad')?!flat:key==='autoRound'&&flat;
   button.classList.toggle('active',key===mode);
   button.setAttribute('aria-pressed',String(key===mode));
  }
@@ -22,20 +22,20 @@ if($('quickModes'))$('quickModes').onclick=e=>{
  select.value=mode;select.onchange();
 };
 function updateMode(){syncQuickModes(ruler.mode);if(typeof fieldHint==='function'){const hint=fieldHint(currentDoc,ruler);if($('fieldHint').textContent!==hint)$('fieldHint').textContent=hint}let mode=ruler.mode;const partial=!!(ruler.smart||ruler.reference||ruler.points.length);
- $('smartRow').hidden=!partial||!['smart','cadCircle'].includes(mode);
+ $('smartRow').hidden=!partial||!['smart','cadCircle','autoRound'].includes(mode);
  $('markActions').hidden=!ruler.records.length&&!ruler.undo.length&&!ruler.redo.length&&!partial;
  $('redoM').hidden=!ruler.redo.length;
  $('erase').hidden=!ruler.records.length;
- $('otherMode').textContent=['smart','dist','angle','circle','cadCircle','cadArea'].includes(mode)?'更多测量 ›':($('method').selectedOptions?.[0]?.textContent||'更多测量')+' ›';
- $('finishArea').hidden=mode!=='cadArea';$('finishArea').disabled=ruler.points.length<3;$('lock').hidden=mode!=='dist';$('snapBox').hidden=['cadCircle','line','face','rim','planes','bore','axes','wall'].includes(mode);$('undoM').disabled=!ruler.undo.length;$('redoM').disabled=!ruler.redo.length;$('calibrate').disabled=!ruler.records.some(a=>a.len>0);$('flatMeasure').classList.toggle('active',flat&&cad.tool==='measure')}
+ $('otherMode').textContent=['smart','dist','angle','autoRound','cadCircle','cadArea'].includes(mode)?'更多测量 ›':($('method').selectedOptions?.[0]?.textContent||'更多测量')+' ›';
+ $('finishArea').hidden=mode!=='cadArea';$('finishArea').disabled=ruler.points.length<3;$('lock').hidden=mode!=='dist';$('snapBox').hidden=['cadCircle','autoRound','line','face','rim','planes','bore','axes','wall'].includes(mode);$('undoM').disabled=!ruler.undo.length;$('redoM').disabled=!ruler.redo.length;$('calibrate').disabled=!ruler.records.some(a=>a.len>0);$('flatMeasure').classList.toggle('active',flat&&cad.tool==='measure')}
 function resetRuler(){if(!ruler)return;ruler.smart=null;ruler.reference=null;clearPatch();ruler.points=[];ruler.records=[];ruler.undo=[];ruler.redo=[];updateMode()}
-function pushMark(o){if(ruler.records.length>=40)ruler.records.shift();ruler.records.push(o);ruler.points=[];overlay()}
+function pushMark(o){o.takenBy=ruler.mode;if(ruler.records.length>=40)ruler.records.shift();ruler.records.push(o);ruler.points=[];overlay()}
 function message(s){hint(s)}
 function restrictSegment(a,b){if(cad.axis<0)return true;let da=cad.plane.distanceToPoint(a),db=cad.plane.distanceToPoint(b);if(da<0&&db<0)return false;if(da<0||db<0)return false;return true}
 function visibleSpot(p,px){if(flat)return true;let [x,y]=project(p),h=cast(x,y);return !h||h.distance+px*2>=p.distanceTo(ray.ray.origin)}
-function nearest(x,y,whole){let px=(camera.right-camera.left)/lastW,limit=whole?11:5;pointer.set(2*x/lastW-1,1-2*y/lastH);ray.setFromCamera(pointer,camera);let R=ray.ray.clone(),A=new V(),B=new V(),q=new V(),opts=[];
+function nearest(x,y,whole,allowShort=false){let px=(camera.right-camera.left)/lastW,limit=whole?11:5;pointer.set(2*x/lastW-1,1-2*y/lastH);ray.setFromCamera(pointer,camera);let R=ray.ray.clone(),A=new V(),B=new V(),q=new V(),opts=[];
  function consider(a,b,len){if(a.equals(b)||!restrictSegment(a,b))return;let dist=Math.sqrt(Math.max(0,R.distanceSqToSegment(a,b,null,q)))/px;if(!isFinite(dist)||dist>limit)return;
- let d=a.clone().sub(b),projected=d.cross(R.direction).length()/px;if(whole&&projected<1.8)return;let p=q.clone();if(!whole){let da=R.distanceSqToPoint(a),db=R.distanceSqToPoint(b);if(Math.min(da,db)<(px*2.25)**2)p=(da<=db?a:b).clone()}
+ let d=a.clone().sub(b),projected=d.cross(R.direction).length()/px;if(whole&&!allowShort&&projected<1.8)return;let p=q.clone();if(!whole){let da=R.distanceSqToPoint(a),db=R.distanceSqToPoint(b);if(Math.min(da,db)<(px*2.25)**2)p=(da<=db?a:b).clone()}
  opts.push({a:a.clone(),b:b.clone(),p,len,dist,depth:p.distanceTo(R.origin)});if(opts.length>96){opts.sort(sort);opts.length=16}}
  function sort(a,b){return Math.abs(a.dist-b.dist)<.001?a.depth-b.depth:a.dist-b.dist}
  if(whole&&ruler.exact){let p=ruler.exact;for(let i=0;i<p.length;i+=7)consider(A.fromArray(p,i).sub(ruler.mid).divideScalar(ruler.r),B.fromArray(p,i+3).sub(ruler.mid).divideScalar(ruler.r),p[i+6])}
@@ -44,14 +44,14 @@ function nearest(x,y,whole){let px=(camera.right-camera.left)/lastW,limit=whole?
 function readyExact(){if(cad.axis>=0||assembly?.amount||assembly?.items.some(p=>!p.visible)){hint('请先关闭剖切、还原全部零件');return false}return true}
 function straight(x,y){if(cad.large&&!currentDoc.canBrep)return hint('轻量模式没有锐边缓存，请使用两点距离');if(!flat&&currentDoc.canBrep){if(!readyExact())return;if(!ruler.exact){delayedTap=[x,y];task('lines');return}}
  let o=nearest(x,y,true);if(!o)return hint('未选中直线，请放大后点直线中段');keep();pushMark({p:[o.a,o.b],mode:'line',len:o.a.distanceTo(o.b),exact:o.len})}
-function faceProbe(x,y){if(!currentDoc.canBrep||!readyExact())return;const hit=cast(x,y);ruler.hit=hit?{index:hit.faceIndex,point:hit.point.clone()}:null;pointer.set(2*x/lastW-1,1-2*y/lastH);ray.setFromCamera(pointer,camera);let origin=ray.ray.origin.clone().multiplyScalar(ruler.r).add(ruler.mid),direction=ray.ray.direction.clone().multiplyScalar(12*ruler.r);task('inspect',{method:ruler.mode,ray:{origin,direction}})}
+function faceProbe(x,y){if(!currentDoc.canBrep||!readyExact())return;const hit=cast(x,y);ruler.hit=hit?{index:hit.faceIndex,point:hit.point.clone()}:null;pointer.set(2*x/lastW-1,1-2*y/lastH);ray.setFromCamera(pointer,camera);let origin=ray.ray.origin.clone().multiplyScalar(ruler.r).add(ruler.mid),direction=ray.ray.direction.clone().multiplyScalar(12*ruler.r);task('inspect',{method:ruler.mode==='autoRound'?'smart':ruler.mode,ray:{origin,direction}})}
 function onProbe(d){if(d.lines){ruler.exact=d.lines;let a=delayedTap;delayedTap=null;if(a)straight(...a);return}return acceptProbe(d.probe)}
 function acceptProbe(f){
- if(f.miss)return hint('射线未命中实体，请点可见表面');
+ if(f.miss)return hint(ruler.mode==='autoRound'?'请点孔边有材料的一侧':'未点中实体，请点可见表面');
  const mode=ruler.mode,u=cad.unit,point=currentDoc.toView(new V().fromArray(f.point));
  const name=({plane:'平面',cylinder:'圆柱面',sphere:'球面',torus:'环面',cone:'圆锥面',bspline:'样条面'})[f.type]||f.type;
  if(ruler.hit&&point.distanceTo(ruler.hit.point)<.006)currentDoc.bindFace(ruler.hit.index,f.face);
- showPatch(f.patch);if(mode==='smart')return smartProbe(f,point,name);
+ showPatch(f.patch);if(mode==='smart'||mode==='autoRound')return smartProbe(f,point,name);
  function record(text,p){keep();ruler.reference=null;pushMark({mode,text,p,face:f.face})}
  if(mode==='rim'){
   if(!f.rim||f.rim.offset>16*(camera.right-camera.left)*ruler.r/lastW)return hint('请靠近完整圆边，在实体一侧取点');
@@ -82,7 +82,7 @@ function acceptProbe(f){
 }
 function rulerPick(x,y){let mode=ruler.mode;
  if(flat&&mode==='cadCircle'){if(!pickCadRound(x,y))hint('未找到完整圆，请放大点圆周，或选三点测圆');return}
- if(mode==='smart')return smartPick(x,y);if(mode==='line')return straight(x,y);if(['face','rim','planes','axes','bore','wall'].includes(mode))return faceProbe(x,y);
+ if(mode==='smart'||mode==='autoRound')return smartPick(x,y);if(mode==='line')return straight(x,y);if(['face','rim','planes','axes','bore','wall'].includes(mode))return faceProbe(x,y);
  let snap=$('snap').checked?((typeof releaseSnap==='function'&&releaseSnap(x,y))||nearest(x,y,false)):null,pt=snap?.p;if(!pt){if(flat){let co=new V(2*x/lastW-1,1-2*y/lastH,0).unproject(camera);co.z=0;pt=co}else pt=cast(x,y)?.point}if(!pt)return hint('未选中表面，放大后重试');let P=ruler.points;if(flat&&mode==='cadArea'){
   if(P.length>=3&&pt.distanceTo(P[0])*lastW/(camera.right-camera.left)<7)return finishCadArea();
   if(P.length>=160)return hint('已达 160 点，请完成或撤销');
@@ -101,9 +101,18 @@ function centerPick(pt){
  const first=solve('circle',p.slice(0,3),1,'');
  pushMark({mode:'centers',p:[first.center,fit.center],rings:[first.ring,fit.ring],len:first.center.distanceTo(fit.center)})
 }
-function recordResult(o){if(o.mode==='cadArea')return {text:'面积 ≈ '+num(o.area*ruler.raw*ruler.raw)+ruler.unit+'² · 周长 '+num(o.perimeter*ruler.raw)+ruler.unit,center:o.anchor};
+function recordResult(o){
+ if(o.mode==='edgeGap')return {text:'平行线距 ≈ '+num(o.len*ruler.raw)+ruler.unit};
+ if(o.mode==='edgeAngle')return {text:(flat?'夹角':'方向夹角')+' ≈ '+num(o.degrees)+'°'};
+ if(o.mode==='meshDia')return {text:'拟合 Ø ≈ '+num(o.radius*2*ruler.raw)+ruler.unit};
+ if(o.mode==='cadArea')return {text:'面积 ≈ '+num(o.area*ruler.raw*ruler.raw)+ruler.unit+'² · 周长 '+num(o.perimeter*ruler.raw)+ruler.unit,center:o.anchor};
  if(o.mode==='cadCircle')return {text:'Ø '+num(o.radius*2*ruler.raw)+ruler.unit+' · R '+num(o.radius*ruler.raw)+ruler.unit};if(o.mode==='centers')return {text:'中心距 ≈ '+num(o.len*ruler.raw)+ruler.unit};if(o.text)return {text:o.text};if(o.mode==='line')return {text:(o.exact?'实体直线 ':flat?'直线 ':'网格边 ≈ ')+num(o.exact??o.len*ruler.raw)+ruler.unit};let out=solve(o.mode,o.p,ruler.raw,ruler.unit);if(o.mode==='dist'&&o.lock!=='free')out.text=(o.ucs?'UCS ':'')+o.lock.toUpperCase()+' 向 '+out.text;return out}
-function rulerOverlay(ctx){if(!ruler||cad.tool!=='measure')return;updateMode();let m=ruler.mode,P=ruler.points,last=ruler.records.at(-1),tip={cadArea:'沿边界取点，点完成闭合',cadCircle:'轻点完整圆周，再选另一圆测中心距',smart:flat?'点圆测径 / 连选量孔距 · 点线测长':currentDoc.canBrep?'点直线、圆边或面 · 连选同类自动配对':'点边测长，或依次取两点',rim:'轻点完整圆边旁的实体表面',planes:P.length?'选第二个平行面':'选第一个平面',axes:P.length?'选另一个平行圆柱面':'选第一个圆柱面',bore:'点圆柱侧壁 · 标出点所在截面的轴心',wall:'点平面或圆柱面 · 沿局部法向向内',centers:(P.length<3?'第一圆':'第二圆')+' · 取圆周第 '+(P.length%3+1)+' 点',dist:'依次取两点 · 长按精调',line:'轻点直线中段，自动取两端',face:'点击 STEP / BREP 实体曲面',angle:'依次点 A、顶点 B、C',circle:'在同一圆周上分散取三点'}[m];hint(P.length?`已选 ${P.length} 点 · `+tip:last&&(last.mode===m||flat&&m==='smart'||m==='cadCircle'&&last.mode==='centers')?recordResult(last).text:tip);
+function rulerOverlay(ctx){if(!ruler||cad.tool!=='measure')return;updateMode();let m=ruler.mode,P=ruler.points,last=ruler.records.at(-1),tip={autoRound:'点完整圆边；再点另一个量孔距',cadArea:'沿边界取点，点完成闭合',cadCircle:'轻点完整圆周，再选另一圆测中心距',smart:flat?'点线量长度，点圆量直径':currentDoc.canBrep?'点直线、圆边或面 · 连选同类自动配对':'点边或圆口，也可点两点量距离',rim:'轻点完整圆边旁的实体表面',planes:P.length?'选第二个平行面':'选第一个平面',axes:P.length?'选另一个平行圆柱面':'选第一个圆柱面',bore:'点圆柱侧壁 · 标出点所在截面的轴心',wall:'点平面或圆柱面 · 沿局部法向向内',centers:(P.length<3?'第一圆':'第二圆')+' · 取圆周第 '+(P.length%3+1)+' 点',dist:'依次取两点 · 长按精调',line:'轻点直线中段，自动取两端',face:'点击 STEP / BREP 实体曲面',angle:'依次点 A、顶点 B、C',circle:'在同一圆周上分散取三点'}[m];const display=!P.length&&last&&(last.takenBy?last.takenBy===m:last.mode===m||m==='smart'||m==='cadCircle'&&last.mode==='centers');
+ $('copyMeasure').hidden=!display;
+ hint(P.length?(m==='smart'?'已取第一点，请点终点':`已选 ${P.length} 点 · `+tip):display?recordResult(last).text:tip);
+ const help=$('measureNext');if(help){const k=ruler.smart?.kind;
+ const text=m!=='smart'&&m!=='autoRound'&&m!=='cadCircle'?'':k==='edge'?'再点一条边，量间距或夹角':k==='meshRim'?'再点同平面的圆边量孔距':k==='cadCircle'||k==='rim'?'再点另一圆边量中心距':k==='plane'?'再点一个面，量间距或夹角':k==='cylinder'?'再点平行圆柱面量轴距':'';
+ if(help.textContent!==text)help.textContent=text;help.hidden=!text}
  if(!ruler.records.length&&!P.length)return;ctx.save();ctx.font='bold 12px sans-serif';ctx.lineWidth=2;ctx.shadowColor='#07111c';ctx.shadowBlur=3;let boxes=[];
  function stroke(list){ctx.beginPath();list.forEach((p,i)=>{let a=project(p);if(i)ctx.lineTo(...a);else ctx.moveTo(...a)});ctx.stroke()}
  function render(o,active,partial){let pts=o.p,out=partial?null:recordResult(o);ctx.fillStyle=ctx.strokeStyle=active?'#ffc85a':'#8cecd7';if(o.rings)o.rings.forEach(stroke);
@@ -113,6 +122,10 @@ function rulerOverlay(ctx){if(!ruler||cad.tool!=='measure')return;updateMode();l
  if(!out)return;let [x,y]=project(out.center||pts[0].clone().lerp(pts[pts.length-1],.5));if(x<0||x>lastW||y<0||y>lastH)return;let w=Math.min(lastW-12,ctx.measureText(out.text).width+14);x=Math.max(6,Math.min(lastW-w-6,x-w/2));y=Math.max(4,y-36);for(let k=0;k<10&&boxes.some(b=>Math.abs(y-b.y)<24&&x<b.x+b.w&&x+w>b.x);k++)y=y<30?y+75:y-25;boxes.push({x,y,w});ctx.fillStyle='#0d1928ee';ctx.fillRect(x,y,w,23);ctx.fillStyle=active?'#ffdc96':'#a6f3e6';ctx.fillText(out.text,x+7,y+16,w-14)}
  for(let o of ruler.records)render(o,o===last&&!P.length,false);if(P.length)render({p:P},true,true);ctx.restore()}
 $('method').onchange=()=>{ruler.smart=null;if(pickedPatch){clearPatch();draw()}ruler.reference=null;ruler.mode=$('method').value;ruler.points=[];updateMode();overlay()};$('lock').onchange=()=>{ruler.points=[];overlay()};$('erase').onclick=()=>{keep();ruler.smart=null;ruler.reference=null;if(pickedPatch){clearPatch();draw()}ruler.records=[];ruler.points=[];overlay()};$('undoM').onclick=()=>recall(ruler.undo,ruler.redo);$('redoM').onclick=()=>recall(ruler.redo,ruler.undo);$('flatMeasure').onclick=()=>{panel('measure');updateMode()};
+$('copyMeasure').onclick=()=>{
+ const rec=ruler?.records.at(-1);if(!rec||ruler.points.length)return;
+ Bridge.copyReport(recordResult(rec).text);done('已复制测量结果');
+};
 $('calibrate').onclick=()=>{$('known').value='';$('calDialog').showModal()};$('applyCal').onclick=()=>{let len=[...ruler.records].reverse().find(o=>o.len>0)?.len,mm=Number($('known').value);if(!(mm>0&&isFinite(mm)&&len))return;keep();ruler.raw=mm/len;ruler.unit=' mm';$('calDialog').close();overlay();hint('已用最近一条长度校准 · 仅本次图纸')};
 function hideLens(){clearTimeout(holdTimer);holdPick=null;$('loupe').hidden=true}
 function loupe(x,y){let lens=$('loupe'),c=lens.getContext('2d'),s=flat&&drawing2d?.styles?$('marks'):renderer.domElement,k=s.width/lastW;lens.hidden=false;lens.style.left=Math.max(4,Math.min(lastW-108,x-52))+'px';lens.style.top=(y<128?y+22:y-128)+'px';c.fillStyle='#11202d';c.fillRect(0,0,210,210);c.drawImage(s,(x-17)*k,(y-17)*k,34*k,34*k,0,0,210,210);c.strokeStyle='#ffc75a';c.lineWidth=2;c.beginPath();c.moveTo(80,105);c.lineTo(130,105);c.moveTo(105,80);c.lineTo(105,130);c.stroke()}
@@ -191,16 +204,16 @@ surface.addEventListener('pointerdown',e=>{clearTimeout(delayedClick);pressTime=
 surface.addEventListener('pointermove',e=>{if(holdPick===e.pointerId){loupe(...pointerAt(e));return}if(tapStart&&Math.hypot(e.clientX-tapStart[1],e.clientY-tapStart[2])>6){tapStart=null;hideLens()}});
 surface.addEventListener('pointerup',e=>{if(tapStart&&tapStart[0]===e.pointerId){if(cad.tool==='coords')framePick(...pointerAt(e));else if(cad.tool==='parts')choosePart(...pointerAt(e));else if(cad.tool==='measure')rulerPick(...pointerAt(e));else if(model&&e.timeStamp-pressTime<280&&Math.hypot(e.clientX-tapStart[1],e.clientY-tapStart[2])<=6)handleBrowse(...pointerAt(e),e.timeStamp)}tapStart=null;hideLens()});surface.addEventListener('pointercancel',()=>{quickTap=null;tapStart=null;hideLens()});
 // Native circles survive rotation, reflection and uniform INSERT scaling.
-function pickCadRound(x,y){
- const sc=lastW/(camera.right-camera.left);let hit=null,dist=9;
- for(const q of drawing2d?.circles||[]){if(!drawing2d.on[q.id])continue;let [a,b]=project(q.center),err=Math.abs(Math.hypot(x-a,y-b)-q.radius*sc);if(err<dist){dist=err;hit=q}}
+function pickCadRound(x,y,lineDistance=Infinity){
+ const sc=lastW/(camera.right-camera.left);let hit=null,dist=12;
+ for(const q of drawing2d?.circles||[]){if(!drawing2d.on[q.id])continue;let [a,b]=project(q.center),err=Math.abs(Math.hypot(x-a,y-b)-q.radius*sc);if(err<dist&&err<=lineDistance+0.35){dist=err;hit=q}}
  if(!hit)return false;
  const c=hit.center,rad=hit.radius,ring=Array.from({length:97},(_,k)=>c.clone().add(new V(rad*Math.cos(k*Math.PI/48),rad*Math.sin(k*Math.PI/48),0)));
- const prev=ruler.smart;keep();
+ const prev=ruler.smart;if(prev?.kind==='cadCircle'&&prev.center.distanceTo(c)<1e-8&&Math.abs(prev.radius-rad)<1e-8){hint('已选这个圆，请点另一个圆');return true}keep();
  if(prev?.kind==='cadCircle'&&drawing2d.on[prev.id]&&prev.center.distanceTo(c)>1e-8){
   ruler.smart=null;pushMark({mode:'centers',len:prev.center.distanceTo(c),p:[prev.center,c],rings:[prev.ring,ring]});
  }else{
-  const [a,b]=project(c),ang=Math.atan2(b-y,x-a);ruler.smart={kind:'cadCircle',id:hit.id,center:c,ring};
+  const [a,b]=project(c),ang=Math.atan2(b-y,x-a);ruler.smart={kind:'cadCircle',id:hit.id,center:c,radius:rad,ring};
   pushMark({mode:'cadCircle',radius:rad,p:[c,c.clone().add(new V(rad*Math.cos(ang),rad*Math.sin(ang),0))],rings:[ring]});
  }
  return true;

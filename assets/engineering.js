@@ -105,7 +105,7 @@ function solve(mode,P,scale,unit){let [a,b,c]=P;if(mode==='dist')return {text:'�
 const ray=new T.Raycaster(),pointer=new T.Vector2();
 function project(p){let v=p.clone().project(camera);return [(v.x+1)*lastW*.5,(1-v.y)*lastH*.5]}
 function cast(x,y){pointer.set(2*x/lastW-1,1-2*y/lastH);ray.setFromCamera(pointer,camera);return ray.intersectObject(model,false).find(h=>cad.axis<0||cad.plane.distanceToPoint(h.point)>=-1e-6)}
-function hint(t){$('result').textContent=t;if(!$('unfold').hidden)compactLabel()}
+function hint(t){if($('result').textContent!==t)$('result').textContent=t;if(!$('unfold').hidden)compactLabel()}
 function clearPoints(){if(typeof resetRuler==='function')resetRuler();cad.pts=[];cad.lastKind='';overlay()}
 function overlay(){let canvas=$('marks'),ctx=canvas.getContext('2d');let ratio=renderer.getPixelRatio();if(canvas.width!==renderer.domElement.width||canvas.height!==renderer.domElement.height){canvas.width=renderer.domElement.width;canvas.height=renderer.domElement.height}ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,lastW,lastH);if(typeof plotFrame==='function')plotFrame();if(flat&&typeof labels2D==='function')labels2D(ctx);if(typeof rulerOverlay==='function')rulerOverlay(ctx)}
 const faces=[['右',0,1,Math.PI/2,0],['左',0,-1,-Math.PI/2,0],['后',1,1,Math.PI,0],['前',1,-1,0,0],['上',2,1,0,Math.PI/2-1e-7],['下',2,-1,0,-Math.PI/2+1e-7]];
