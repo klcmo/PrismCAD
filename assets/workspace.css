@@ -25,7 +25,6 @@
 button:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
 @media(max-width:360px){#startPage .headAction{width:54px;gap:3px}#docHeader button{padding:0 4px}#panel .pieceRow button,#panel .controls button{padding:0 4px;font-size:12px}}
 @media(max-height:450px){#panel button,#panel select{min-height:35px}#menuDlg .actions{grid-template-columns:repeat(4,minmax(0,1fr))}#menuDlg{max-width:650px}}
-#startPage #tourReplay{font-size:13px;color:var(--mint);min-height:42px}
 #lessonMenu #lesson2,#lessonMenu #lesson3{width:100%;display:flex;align-items:center;gap:12px;margin:10px 0;text-align:left;min-height:80px;height:auto;padding:12px;font-size:16px;font-weight:600}
 #lessonMenu svg{width:40px;flex:none;fill:none;stroke:var(--mint);stroke-width:1.7;stroke-linejoin:round}
 #lessonMenu span{flex:1}#lessonMenu small{display:block;font:400 12px/1.5 system-ui;color:var(--gray);letter-spacing:0;margin-top:5px}

@@ -1,8 +1,12 @@
 // Home owns no document. Returning to it keeps the active model and camera alive.
+let homeCopies=false;
 function homeVisible(){return !$('startPage').hidden}
 function refreshStart(){
  if(!homeVisible())return;
  let list=[];try{const raw=JSON.parse(Bridge.recents());if(Array.isArray(raw))list=raw.slice(0,5)}catch{}
+ homeCopies=typeof savedRows!=='undefined'&&savedRows.length>0;
+ if(homeCopies)list=savedRows.slice(0,5);
+ $('shelfTitle').textContent=homeCopies?'已存图纸':'最近打开';
  const root=$('startRows');root.replaceChildren();root.hidden=!list.length;$('startEmpty').hidden=!!list.length;$('allRecent').hidden=false;
  const remember=$('rememberFiles').checked;
  $('emptyLabel').textContent=remember?'暂无最近文件':'最近记录已关闭';
@@ -13,8 +17,8 @@ function refreshStart(){
   el.className='docLink';chip.className='docType';txt.className='docCaption';arrow.className='nextIcon';arrow.textContent='›';
   const ext=(/\.([a-z0-9]{1,8})$/i.exec(row.name)||[])[1]?.toUpperCase()||'文件';
   chip.textContent=ext==='CATPART'?'CAT':ext.slice(0,5);chip.dataset.kind=/^(STEP|STP|IGS|IGES|BREP|CATPART|JT|PRT)$/.test(ext)?'cad':/^(DWG|DXF)$/.test(ext)?'draw':/^(PDF|SVG|PNG|WEBP|JPG|JPEG)$/.test(ext)?'page':'mesh';
-  file.textContent=row.name;info.textContent=new Date(row.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(row.keep?'':' · 临时授权');
-  if(typeof previewChip==='function')previewChip(chip,row.id);if(row.star)file.textContent='★ '+row.name;txt.append(file,info);el.append(chip,txt,arrow);el.onclick=()=>Bridge.reopen(row.id);root.append(el);
+  file.textContent=row.name;info.textContent=new Date(row.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(homeCopies?' · 本地副本':row.keep?'':' · 临时授权');
+  if(typeof previewChip==='function')previewChip(chip,row.id);if(row.star)file.textContent='★ '+row.name;txt.append(file,info);el.append(chip,txt,arrow);el.onclick=homeCopies?()=>Bridge.openSaved(row.id):()=>Bridge.reopen(row.id);root.append(el);
  }
 }
 function goStart(){if(typeof stopSpin==='function')stopSpin();if(typeof saveDesk==='function')saveDesk();
@@ -24,7 +28,7 @@ function goStart(){if(typeof stopSpin==='function')stopSpin();if(typeof saveDesk
 }
 function enterDrawing(){
  if(!model)return;
- $('startPage').hidden=true;$('docHeader').hidden=false;view.hidden=false;if(typeof syncAwake==='function')syncAwake();draw();
+ if(typeof syncTools==='function')syncTools();$('startPage').hidden=true;$('docHeader').hidden=false;view.hidden=false;if(typeof syncAwake==='function')syncAwake();draw();
 }
 for(const id of ['recDlg','paper','prefsDlg'])$(id).addEventListener('close',refreshStart);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStart()});

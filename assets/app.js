@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),T=THREE,view=$('view'),fmt=$('fmt'),formats='glb gltf obj stl ply off 3mf usdz usda dae amf x3d wrl'.split(' '),url=URL.createObjectURL(new Blob([engineCode],{type:'application/javascript'}));
 let chunks=[],title,flat,model,timer,timeout,panX,panY,yaw,pitch,zoom;
-function info(t='榫迹 · 1.0.0-beta.8',s=''){
+function info(t='榫迹 · 1.0.0-beta.9',s=''){
  const about=arguments.length===0;
  $('guide').hidden=!about;$('msg').hidden=about;
  if(about)for(const item of $('guide').children)item.open=false;
@@ -9,7 +9,7 @@ function info(t='榫迹 · 1.0.0-beta.8',s=''){
 }
 function busy(t,cancel=false){$('waitLabel').textContent=t;$('stopLoad').hidden=!cancel;$('wait').hidden=false}
 let copyId=0;
-$('stopLoad').onclick=()=>{if(copyId){Bridge.cancelCopy(copyId);copyId=0}blockKey++;openTicket++;pendingReader?.terminate();pendingReader=null;done('已取消读取')};
+$('stopLoad').onclick=()=>{if(copyId){Bridge.cancelCopy(copyId);copyId=0}if(blockKey&&typeof Bridge!=='undefined'&&Bridge.failedOpen)Bridge.failedOpen(blockKey);blockKey++;openTicket++;pendingReader?.terminate();pendingReader=null;done('已取消读取')};
 function done(t){clearTimeout(timeout);$('wait').hidden=true;if(t){clearTimeout(timer);$('toast').textContent=t;$('toast').hidden=false;timer=setTimeout(()=>$('toast').hidden=true,3200)}}
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);camera.up.set(0,0,1);
 let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(renderer.domElement)}catch(e){info('无法启动三维视图','请更新 Android 系统 WebView 并启用硬件加速。');throw e}
@@ -97,7 +97,7 @@ async function readStaged(name,n,key,native=false){
   if(key===blockKey)receive(name,native,bytes,key);
  }catch(e){if(key===blockKey)done(e.message||'内存不足，无法打开')}finally{Bridge.endBlocks(key)}
 }
-function receive(name,native=false,raw=null,key=0){let ext=native?'nxmesh':name.split('.').pop().toLowerCase();let sheetType=['svg','png','jpg','jpeg','webp'].includes(ext);if(!native&&!sheetType&&![...formats,'dxf',...routes.keys()].includes(ext)){chunks=[];done('');info('暂不支持此格式',advice(ext));return}let bytes=raw;if(!bytes){bytes=new Uint8Array(chunks.reduce((k,s)=>k+s.length*3/4-(s.endsWith('==')?2:s.endsWith('=')?1:0),0));let offset=0;for(let k=0;k<chunks.length;k++){const b=atob(chunks[k]);chunks[k]='';for(let j=0;j<b.length;j++)bytes[offset++]=b.charCodeAt(j)}chunks=[]}if(sheetType){done('');openSheet(bytes,ext,name,false,key);return}load(name,ext,bytes,key)}
+function receive(name,native=false,raw=null,key=0){let ext=native?'nxmesh':name.split('.').pop().toLowerCase();let sheetType=['svg','png','jpg','jpeg','webp'].includes(ext);if(!native&&!sheetType&&![...formats,'dxf',...routes.keys()].includes(ext)){if(key&&Bridge.failedOpen)Bridge.failedOpen(key);chunks=[];done('');info('暂不支持此格式',advice(ext));return}let bytes=raw;if(!bytes){bytes=new Uint8Array(chunks.reduce((k,s)=>k+s.length*3/4-(s.endsWith('==')?2:s.endsWith('=')?1:0),0));let offset=0;for(let k=0;k<chunks.length;k++){const b=atob(chunks[k]);chunks[k]='';for(let j=0;j<b.length;j++)bytes[offset++]=b.charCodeAt(j)}chunks=[]}if(sheetType){done('');openSheet(bytes,ext,name,false,key);return}load(name,ext,bytes,key)}
 function advice(ext){let s=({catproduct:'CATIA 装配体',catdrawing:'CATIA 工程图',prt:'UG / NX 或 Creo 零件',sldprt:'SolidWorks 零件',sldasm:'SolidWorks 装配体',slddrw:'SolidWorks 工程图',x_t:'Parasolid',x_b:'Parasolid'})[ext];return s?s+' 的原生格式目前没有离线解析器。请在原软件中'+(ext==='catdrawing'||ext==='slddrw'?'导出 DWG 或文本 DXF。':'导出 STEP（.stp / .step），再打开导出的文件。装配体请将所有零件写入同一个文件。'):'可试读 NX PRT、JT、单件 ZIP、CATPart、DWG、文本 DXF、STEP、IGES、BREP 或单文件网格：'+formats.join('、')}
 async function getWorker(ext){let k=routes.get(ext);if(!k)return new Worker(url);let key=k+'Lib';if(!window[key])await new Promise((ok,fail)=>{let s=document.createElement('script');s.src=k+'.js';s.onload=ok;s.onerror=fail;document.head.append(s)});if(!window[key])throw Error('缺少组件');let u=URL.createObjectURL(new Blob([window[key],engineCode],{type:'application/javascript'}));window[key]=null;try{return new Worker(u)}finally{setTimeout(()=>URL.revokeObjectURL(u),10000)}}
 function load(name,ext,bytes,key=0){return openDocument(name,ext,bytes,key)}

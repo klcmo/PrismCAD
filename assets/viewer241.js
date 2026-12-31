@@ -3,7 +3,7 @@ function logRow(root,label,detail,open,remove){
  const row=document.createElement('div'),go=document.createElement('button'),time=document.createElement('small'),del=document.createElement('button');
  row.className='logItem';go.textContent=label;time.textContent=detail;go.append(time);del.textContent='移除';go.onclick=open;del.onclick=remove;row.append(go,del);root.append(row);
 }
-function recentFiles(){if(typeof library==='function')return library();
+function recentFiles(){if(typeof showFiles==='function')return showFiles(false);if(typeof library==='function')return library();
  const list=$('recentRows');list.replaceChildren();let rows=[];
  try{rows=JSON.parse(Bridge.recents())}catch{}
  for(const r of rows)logRow(list,r.name,new Date(r.time).toLocaleString('zh-CN')+(r.keep?'':' · 临时授权'),()=>{$('recDlg').close();Bridge.reopen(r.id)},()=>{Bridge.forget(r.id);recentFiles()});

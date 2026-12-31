@@ -8,14 +8,14 @@ bash scripts/test.sh
 KEYDIR="$HOME/.prism-local" bash build.sh
 ```
 
-默认输出 `../TenonCAD-1.0.0-beta.5.apk`，也可设 `APK`。可设置 `ANDROID_JAR`、`TOOL_JARS` 和 `JAVA_HOME`。没有签名文件时生成本地开发密钥，无法覆盖不同证书的安装。发布者应在仓库外保管自己的 `release.p12`、`pass`，设置 `REQUIRE_SIGNING=1` 禁止临时生成。不要把凭证提交到 Git、Issue、公开附件或 PR 构建。
+默认输出 `../TenonCAD-1.0.0-beta.9.apk`，也可设 `APK`。可设置 `ANDROID_JAR`、`TOOL_JARS` 和 `JAVA_HOME`。没有签名文件时生成本地开发密钥，无法覆盖不同证书的安装。发布者应在仓库外保管自己的 `release.p12`、`pass`，设置 `REQUIRE_SIGNING=1` 禁止临时生成。不要把凭证提交到 Git、Issue、公开附件或 PR 构建。
 
 ## 测试
 
 `bash scripts/test.sh` 一次性运行全部自动化测试：
 
-- Java 测试：`TestNames`（包名与格式名）、`NxArchiveCheck`（NX ZIP 与文件头）、`UpdateCheck`（版本比较规则）。
-- JS 测试共 20 组：`engine-check`、`choices-check`、`quick-modes-check`、`field-check`、`release-check`、`home-check`、`document-check`、`cube-check`、`engineering-check`、`drawing-check`、`drawing245-check`、`paper244-check`、`art-check`、`assembly-check`、`test21`、`viewer241-check`、`ui24-check`、`kernel24-check`、`core-ui-check`、`precise-check`。
+- Java 测试：`DrawingStoreCheck`（本地副本）、`TestNames`（包名与格式名）、`NxArchiveCheck`（NX ZIP 与文件头）、`UpdateCheck`（版本比较规则）。
+- JS 测试共 22 组：`simple-check`、`tour-check`、`engine-check`、`choices-check`、`quick-modes-check`、`field-check`、`release-check`、`home-check`、`document-check`、`cube-check`、`engineering-check`、`drawing-check`、`drawing245-check`、`paper244-check`、`art-check`、`assembly-check`、`test21`、`viewer241-check`、`ui24-check`、`kernel24-check`、`core-ui-check`、`precise-check`。
 
 也可单独运行，例如 `node precise-check.cjs`。测试使用模拟页面和部分真实内核，不等于 Android 设备验证；真机闪退、触控、GPU 和大模型表现仍需实际设备确认。
 
@@ -32,7 +32,7 @@ python3 scripts/check-release.py
 ## 验证构建产物
 
 - 签名与对齐：构建脚本内已执行 `apksigner verify` 和 `zipalign -c`，失败会中止。
-- 摘要：`sha256sum TenonCAD-1.0.0-beta.5.apk`，与 Release 附件上的 `*.sha256` 对照。
+- 摘要：`sha256sum TenonCAD-1.0.0-beta.9.apk`，与 Release 附件上的 `*.sha256` 对照。
 - 签名指纹：`keytool -printcert -jarfile <apk>` 可查看证书；公开指纹应和官方发布一致（本地开发密钥不含指纹，无法覆盖安装）。
 
 ## 重建组件

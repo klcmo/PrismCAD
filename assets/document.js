@@ -103,7 +103,7 @@ async function openDocument(name,ext,bytes,key=0,onReady=null){
  const next=new EngineeringDocument(name,ext,bytes?.byteLength||0);
  if(key&&typeof Bridge!=='undefined'&&Bridge.fingerprint)next.digest=Bridge.fingerprint(key);
  if(typeof saveDesk==='function')saveDesk();
- function fail(msg){if(ended||ticket!==openTicket)return;ended=true;clearTimeout(deadline);w?.terminate();pendingReader=null;done('');info('处理失败',msg)}
+ function fail(msg){if(ended||ticket!==openTicket)return;if(key&&typeof Bridge!=='undefined'&&Bridge.failedOpen)Bridge.failedOpen(key);ended=true;clearTimeout(deadline);w?.terminate();pendingReader=null;done('');info('处理失败',msg)}
  let w,deadline,ended=false;
  try{
  const original=['step','stp','brep'].includes(ext)?{ext,bytes:bytes.slice()}:null;

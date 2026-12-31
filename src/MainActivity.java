@@ -10,7 +10,7 @@ import android.widget.FrameLayout;
 
 public final class MainActivity extends Activity {
     private WebView page;
-    private Updates updates;private File updateCopy;
+    private Updates updates;private File updateCopy,exportCopy;
     private boolean ready;
     private void incoming(){
         if(ready)return;ready=true;Intent i=getIntent();String action=i.getAction();
@@ -31,6 +31,9 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        SharedPreferences viewerPrefs=getSharedPreferences("viewer",0);
+        // Migrate without silently opting in anyone who disabled history before upgrading.
+        if(!viewerPrefs.contains("autoFile"))viewerPrefs.edit().putBoolean("autoFile",viewerPrefs.getBoolean("remember",true)).apply();
         FrameLayout frame = new FrameLayout(this);
         frame.setBackgroundColor(0xff0d0f14);
         if (Build.VERSION.SDK_INT >= 35) {
@@ -63,7 +66,7 @@ public final class MainActivity extends Activity {
         page.loadUrl("file:///android_asset/index.html");
     }
     @Override protected void onPause(){js("if(typeof saveDesk==='function')saveDesk()");super.onPause();}
-    @Override protected void onResume(){super.onResume();if(ready)js("if(typeof refreshStart==='function')refreshStart();if(typeof syncAwake==='function')syncAwake();if(typeof draw==='function'&&typeof model!=='undefined'&&model)draw()");}
+    @Override protected void onResume(){super.onResume();if(ready)js("if(typeof refreshStart==='function')refreshStart();if(typeof refreshLibrary==='function')refreshLibrary();if(typeof syncAwake==='function')syncAwake();if(typeof draw==='function'&&typeof model!=='undefined'&&model)draw()");}
     @Override public void onTrimMemory(int level){
         super.onTrimMemory(level);
         if((level>=10&&level<20)||level>=40)js("if(typeof fieldTrim==='function')fieldTrim()");
@@ -87,6 +90,12 @@ public final class MainActivity extends Activity {
       try{startActivityForResult(i,request);}catch(Exception e){request=0;js("done('无法打开系统文件管理器')");}
     }});}
     private FileInputStream staged;
+    private DrawingLibrary.Pending pendingOriginal;
+    private void discardOriginal(){if(pendingOriginal!=null)pendingOriginal.close();pendingOriginal=null;}
+    private void libraryNotice(final String text){runOnUiThread(new Runnable(){public void run(){
+        if(!dead&&page!=null){android.widget.Toast.makeText(MainActivity.this,text,android.widget.Toast.LENGTH_SHORT).show();js("if(typeof refreshLibrary==='function')refreshLibrary()");}
+    }});}
+
     private java.security.MessageDigest stagedHash;private String stagedDigest="";private long stagedSize;private int streamId;private Uri stagedUri;private String stagedName;
     private volatile boolean dead;
     private final java.util.concurrent.atomic.AtomicInteger copies=new java.util.concurrent.atomic.AtomicInteger();
@@ -97,6 +106,10 @@ public final class MainActivity extends Activity {
     private synchronized void publish(File temp,String name,boolean nx,Uri source,int copy) throws IOException {
       if(dead||(copy!=0&&copy!=copies.get()))return;
       dropInput();try{stagedHash=java.security.MessageDigest.getInstance("SHA-256");}catch(Exception e){throw new IOException(e);}stagedDigest="";stagedSize=temp.length();staged=new FileInputStream(temp);int key=++streamId;stagedUri=source;stagedName=name;
+      if(!nx){
+        discardOriginal();
+        if(!DrawingLibrary.local(source)&&DrawingLibrary.enabled(this))try{pendingOriginal=new DrawingLibrary.Pending(temp,name);}catch(IOException ex){libraryNotice("无法准备本地副本");}
+      }
       String call="readStaged("+JSONObject.quote(name)+","+temp.length()+","+key+","+nx+")";
       send(copy==0?call:"if(copyId==="+copy+"){copyId=0;"+call+"}else Bridge.endBlocks("+key+")");
     }
@@ -143,7 +156,7 @@ public final class MainActivity extends Activity {
       @JavascriptInterface public void legacyNx(final int key){new Thread(new Runnable(){public void run(){
         Uri src;String name; synchronized(MainActivity.this){if(key!=streamId||dead)return;src=stagedUri;name=stagedName;}
         try{if(src==null||IncomingName.ext(name).equals("zip"))throw new IOException();
-         byte[] raw;try(InputStream in=getContentResolver().openInputStream(src);ByteArrayOutputStream dst=new ByteArrayOutputStream()){
+         byte[] raw;try(InputStream in=DrawingLibrary.input(MainActivity.this,src);ByteArrayOutputStream dst=new ByteArrayOutputStream()){
           byte[] buf=new byte[65536];int n;while((n=in.read(buf))!=-1){if(dst.size()+n>16777216)throw new IOException();dst.write(buf,0,n);}raw=dst.toByteArray();}
          byte[] mesh=Nx.read(raw);File tmp=File.createTempFile("prism-legacy-",".bin",getCacheDir());try{try(OutputStream dst=new FileOutputStream(tmp)){dst.write(mesh);}synchronized(MainActivity.this){if(key==streamId)publish(tmp,name,true,src);}}finally{tmp.delete();}
         }catch(Exception|StackOverflowError e){send("legacyFailed("+key+")");}
@@ -153,10 +166,45 @@ public final class MainActivity extends Activity {
       @JavascriptInterface public String historyId(){synchronized(MainActivity.this){return currentId;}}
       @JavascriptInterface public void favorite(String id){RecentFiles.star(MainActivity.this,id);}
       @JavascriptInterface public void clearLocal(){RecentFiles.clearLocal(MainActivity.this);}
-      @JavascriptInterface public String local(String field,String id){if(!id.matches("[0-9a-f-]{36}")||!(field.equals("thumb")||field.equals("state")))return "";return getSharedPreferences("workspace",0).getString(field+id,"");}
-      @JavascriptInterface public void store(String field,String id,String json){if(!id.matches("[0-9a-f-]{36}")||RecentFiles.find(MainActivity.this,id)==null||!getSharedPreferences("viewer",0).getBoolean("remember",true))return;
+      @JavascriptInterface public String local(String field,String id){if(!(id.matches("[0-9a-f-]{36}")||DrawingStore.valid(id))||!(field.equals("thumb")||field.equals("state")))return "";return getSharedPreferences("workspace",0).getString(field+id,"");}
+      @JavascriptInterface public void store(String field,String id,String json){if(!(DrawingStore.valid(id)||(id.matches("[0-9a-f-]{36}")&&RecentFiles.find(MainActivity.this,id)!=null))||!getSharedPreferences("viewer",0).getBoolean("remember",true))return;
         if(field.equals("thumb")&&json.length()<=45000&&json.startsWith("data:image/jpeg;base64,")||field.equals("state")&&json.length()<=245760)getSharedPreferences("workspace",0).edit().putString(field+id,json).apply();}
-      @JavascriptInterface public void opened(int key){synchronized(MainActivity.this){if(key==streamId&&stagedUri!=null){RecentFiles.remember(MainActivity.this,stagedUri,stagedName);currentId=getSharedPreferences("viewer",0).getBoolean("remember",true)?RecentFiles.key(MainActivity.this,stagedUri):"";stagedUri=null;}}}
+      @JavascriptInterface public void opened(int key){synchronized(MainActivity.this){
+        if(key!=streamId||stagedUri==null)return;
+        boolean local=DrawingLibrary.local(stagedUri);
+        if(!local)RecentFiles.remember(MainActivity.this,stagedUri,stagedName);
+        currentId=getSharedPreferences("viewer",0).getBoolean("remember",true)?(local?stagedUri.getSchemeSpecificPart():RecentFiles.key(MainActivity.this,stagedUri)):"";
+        if(pendingOriginal!=null){
+          pendingOriginal.save(getApplicationContext(),new DrawingLibrary.Notice(){public void show(String text){libraryNotice(text);}});pendingOriginal=null;
+        }
+        stagedUri=null;
+      }}
+      @JavascriptInterface public void failedOpen(int key){synchronized(MainActivity.this){if(streamId==key){discardOriginal();stagedUri=null;}}}
+      @JavascriptInterface public boolean autoFile(){return DrawingLibrary.enabled(MainActivity.this);}
+      @JavascriptInterface public void setAutoFile(boolean enabled){getSharedPreferences("viewer",0).edit().putBoolean("autoFile",enabled).apply();}
+      @JavascriptInterface public void requestSaved(){DrawingLibrary.worker.execute(new Runnable(){public void run(){
+        String data=DrawingLibrary.rows(MainActivity.this);send("if(typeof receiveSaved==='function')receiveSaved("+data+")");
+      }});}
+      @JavascriptInterface public void exportSaved(final String id){if(!DrawingStore.valid(id))return;
+        runOnUiThread(new Runnable(){public void run(){
+          if(dead||request!=0)return;
+          try{
+            DrawingStore db=DrawingLibrary.store(MainActivity.this);DrawingStore.Item row=db.get(id);
+            exportCopy=db.data(id);request=4;
+            Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE,row.name);
+            startActivityForResult(i,4);
+          }catch(Exception e){request=0;libraryNotice("无法另存图纸，请检查文件是否存在");}
+        }});
+      }
+      @JavascriptInterface public void openSaved(final String id){if(!DrawingStore.valid(id))return;
+        runOnUiThread(new Runnable(){public void run(){if(!dead)readOrSave(1,Uri.fromParts("tenon-local",id,null),null);}});
+      }
+      @JavascriptInterface public void starSaved(String id){if(DrawingStore.valid(id)){
+        SharedPreferences p=getSharedPreferences("drawing-stars",0);p.edit().putBoolean(id,!p.getBoolean(id,false)).apply();}}
+      @JavascriptInterface public boolean removeSaved(String id){try{
+        if(!DrawingLibrary.store(MainActivity.this).remove(id))return false;
+        RecentFiles.clearRow(MainActivity.this,id);getSharedPreferences("drawing-stars",0).edit().remove(id).apply();return true;
+      }catch(Exception ex){return false;}}
       @JavascriptInterface public String recents(){return RecentFiles.list(MainActivity.this);}
       @JavascriptInterface public void forget(String id){RecentFiles.remove(MainActivity.this,id);}
       @JavascriptInterface public String settings(){return getSharedPreferences("viewer",MODE_PRIVATE).getString("prefs","{}");}
@@ -205,6 +253,14 @@ public final class MainActivity extends Activity {
     protected void onActivityResult(final int id,int result,Intent data){super.onActivityResult(id,result,data);request=0;
       if(result!=RESULT_OK||data==null||data.getData()==null){pending=null;js("done('')");return;}
       final Uri uri=data.getData();if(!"content".equals(uri.getScheme())){js("done('请选择系统文档')");return;}
+      if(id==4){final File copy=exportCopy;exportCopy=null;
+        DrawingLibrary.worker.execute(new Runnable(){public void run(){
+          try(InputStream in=new FileInputStream(copy);OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+            byte[] b=new byte[131072];int n;while((n=in.read(b))!=-1)out.write(b,0,n);
+          }catch(Exception e){libraryNotice("另存失败，请检查存储空间和写入权限");return;}
+          libraryNotice("已另存到你选择的位置");
+        }});return;
+      }
       if(id==3){final File apk=updateCopy;new Thread(new Runnable(){public void run(){
        try(InputStream in=new FileInputStream(apk);OutputStream o=getContentResolver().openOutputStream(uri,"wt")){
         byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)o.write(b,0,n);
@@ -219,16 +275,18 @@ public final class MainActivity extends Activity {
       new Thread(new Runnable(){public void run(){try{
         if(id==2){try(OutputStream o=getContentResolver().openOutputStream(uri,"wt")){o.write(pending);}finally{pending=null;}send("done('已保存')");return;}
         String path=uri.getLastPathSegment(),display=null,provider=null;
-        try(android.database.Cursor c=getContentResolver().query(uri,new String[]{"_display_name"},null,null,null)){
+        boolean saved=DrawingLibrary.local(uri);
+        if(saved){display=DrawingLibrary.store(MainActivity.this).get(uri.getSchemeSpecificPart()).name;}
+        else try(android.database.Cursor c=getContentResolver().query(uri,new String[]{"_display_name"},null,null,null)){
             if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex("_display_name");if(col>=0)display=c.getString(col);}
         }catch(RuntimeException ignored){}
-        try{provider=getContentResolver().getType(uri);}catch(RuntimeException ignored){}
-        try(BufferedInputStream in=new BufferedInputStream(getContentResolver().openInputStream(uri))){
+        if(!saved)try{provider=getContentResolver().getType(uri);}catch(RuntimeException ignored){}
+        try(BufferedInputStream in=new BufferedInputStream(DrawingLibrary.input(MainActivity.this,uri))){
           byte[] header=new byte[4096];int hn=0;
           if(IncomingName.ext(IncomingName.clean(display)).isEmpty()){
             in.mark(8192);while(hn<header.length){int x=in.read(header,hn,header.length-hn);if(x<=0)break;hn+=x;}in.reset();
           }
-          String name=IncomingName.resolve(display,path,provider,sourceType,header,hn);
+          String name=saved?display:IncomingName.resolve(display,path,provider,sourceType,header,hn);
           if(IncomingName.ext(name).isEmpty()){
               send("chunks=[];done('');info('未识别的文件',"+JSONObject.quote("文件："+name+"\n来源类型："+IncomingName.clean(sourceType==null?"未提供":sourceType)+"\n文档类型："+IncomingName.clean(provider==null?"未提供":provider)+"\n请先保存到手机，并确认文件名带有正确后缀。")+")");return;
           }
@@ -260,8 +318,8 @@ public final class MainActivity extends Activity {
             publish(temp,name,false,uri,copy);
           }finally{temp.delete();}
         }
-      }catch(Exception e){if(id==1&&generation!=copies.get())return;if(id==1)send("chunks=[];chooseAgain('来源未授权读取或文件已失效，请从系统文件选择器重新打开。')");else send("done('写入失败，请检查保存位置和权限')");}}}).start();
+      }catch(Exception e){if(id==1&&generation!=copies.get())return;if(id==1&&DrawingLibrary.local(uri)){send("done(\'本地副本无法打开，请检查可用空间或重新导入\')");return;}if(id==1)send("chunks=[];chooseAgain('来源未授权读取或文件已失效，请从系统文件选择器重新打开。')");else send("done('写入失败，请检查保存位置和权限')");}}}).start();
     }
     void send(final String script){runOnUiThread(new Runnable(){public void run(){js(script);}});}
-    protected void onDestroy(){if(updates!=null)updates.close();synchronized(this){dead=true;dropInput();closeArchive();}page.destroy();page=null;super.onDestroy();}
+    protected void onDestroy(){if(updates!=null)updates.close();synchronized(this){dead=true;discardOriginal();dropInput();closeArchive();}page.destroy();page=null;super.onDestroy();}
 }
