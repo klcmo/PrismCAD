@@ -1,0 +1,18 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const html=fs.readFileSync('assets/index.html','utf8');
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(new Set(ids).size,ids.length);
+const buttons=[...html.matchAll(/data-mode="(\w+)"/g)].map(([,mode])=>({dataset:{mode},classList:{toggle(){}},setAttribute(_,s){this.pressed=s}}));
+let changes=0;
+const els={quickModes:{querySelectorAll:()=>buttons},method:{options:buttons.map(b=>({value:b.dataset.mode})),value:'smart',onchange(){changes++}}};
+const env={flat:false,$:id=>els[id]};
+const js=fs.readFileSync('assets/ruler.js','utf8');
+vm.runInNewContext(js.slice(js.indexOf('function syncQuickModes'),js.indexOf('function updateMode')),env);
+const visible=()=>buttons.filter(b=>!b.hidden).map(b=>b.dataset.mode).join(',');
+env.syncQuickModes('smart');assert.equal(visible(),'smart,dist,angle,circle');
+const click=mode=>els.quickModes.onclick({target:buttons.find(b=>b.dataset.mode===mode)});
+click('smart');click('cadArea');assert.equal(changes,0);
+click('dist');click('dist');assert.equal(changes,1);assert.equal(els.method.value,'dist');
+env.flat=true;env.syncQuickModes('dist');assert.equal(visible(),'smart,dist,angle,cadCircle,cadArea');
+assert.equal(buttons.find(b=>b.pressed==='true').dataset.mode,'dist');
+click('cadArea');assert.equal(els.method.value,'cadArea');console.log('二维与三维测量快捷操作通过');

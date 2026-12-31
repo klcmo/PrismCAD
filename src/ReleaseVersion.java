@@ -18,7 +18,7 @@ public final class ReleaseVersion {
   return host.equals("github.com")||host.equals("api.github.com")||host.equals("release-assets.githubusercontent.com")||host.equals("objects.githubusercontent.com")||host.equals("github-releases.githubusercontent.com")||mirrors.contains("https://"+host+"/");
  }
  static List<String> routes(String link,List<String> mirrors,boolean use){
-  if(!link.matches("https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+/releases/download/v?[0-9.]+(-beta[.][0-9]+)?/Prism-[0-9.]+(-beta[.][0-9]+)?\\.apk"))throw new IllegalArgumentException();
+  if(!link.matches("https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+/releases/download/v?[0-9.]+(-beta[.][0-9]+)?/TenonCAD-[0-9.]+(-beta[.][0-9]+)?\\.apk"))throw new IllegalArgumentException();
   List<String> urls=new ArrayList<>();urls.add(link);
   if(use)for(String base:mirrors)if(base.matches("https://[a-z0-9.-]+/")&&!urls.contains(base+link))urls.add(base+link);
   return urls;

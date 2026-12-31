@@ -182,19 +182,19 @@ public final class MainActivity extends Activity {
         }catch(IOException e){return "!";}
       }
       @JavascriptInterface public int memoryMB(){return ((android.app.ActivityManager)getSystemService(ACTIVITY_SERVICE)).getMemoryClass();}
-      @JavascriptInterface public void copyReport(final String text){if(text!=null&&text.length()<4096)runOnUiThread(new Runnable(){public void run(){((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Prism",text));}});}
+      @JavascriptInterface public void copyReport(final String text){if(text!=null&&text.length()<4096)runOnUiThread(new Runnable(){public void run(){((ClipboardManager)getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("TenonCAD",text));}});}
       @JavascriptInterface public void report(String json){
         if(json==null||json.length()>32768)return;
         try{org.json.JSONArray lines=new org.json.JSONArray(json);if(lines.length()>42)return;
           android.graphics.pdf.PdfDocument pdf=new android.graphics.pdf.PdfDocument();ByteArrayOutputStream bytes=new ByteArrayOutputStream();
           try{android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);paint.setTextSize(12);int i=0,pg=0;
             do{android.graphics.pdf.PdfDocument.Page page=pdf.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(595,842,++pg).create());
-              try{android.graphics.Canvas cv=page.getCanvas();paint.setTextSize(18);cv.drawText("Prism · 测量报告",36,44,paint);paint.setTextSize(12);int y=78;
+              try{android.graphics.Canvas cv=page.getCanvas();paint.setTextSize(18);cv.drawText("TenonCAD · 测量报告",36,44,paint);paint.setTextSize(12);int y=78;
                 while(i<lines.length()&&y<765){String line=lines.getString(i++);if(line.length()>256)line=line.substring(0,256);float w=paint.measureText(line);paint.setTextScaleX(Math.min(1,515/Math.max(1,w)));cv.drawText(line,36,y,paint);paint.setTextScaleX(1);y+=24;}
                 cv.drawText("会话记录 · 尺寸及单位需复核，不作为加工依据。   "+pg,36,805,paint);
               }finally{pdf.finishPage(page);}
             }while(i<lines.length());pdf.writeTo(bytes);
-          }finally{pdf.close();}pending=bytes.toByteArray();pick("Prism-measurements.pdf");
+          }finally{pdf.close();}pending=bytes.toByteArray();pick("TenonCAD-measurements.pdf");
         }catch(Exception e){send("done('生成报告失败')");}
       }
       @JavascriptInterface public void open(){pick(null);}

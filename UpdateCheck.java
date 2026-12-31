@@ -3,7 +3,7 @@ import java.net.*;import java.util.*;
 class UpdateCheck{
  static void check(boolean b){if(!b)throw new AssertionError();}
  public static void main(String[] a)throws Exception{
-  List<String> mirrors=Arrays.asList("https://gh-proxy.org/","https://ghproxy.net/");String src="https://github.com/klcmo/PrismCAD/releases/download/v1.0.1/Prism-1.0.1.apk";
+  List<String> mirrors=Arrays.asList("https://gh-proxy.org/","https://ghproxy.net/");String src="https://github.com/klcmo/TenonCAD/releases/download/v1.0.1/TenonCAD-1.0.1.apk";
   check(ReleaseVersion.newer("1.10","1.9"));check(!ReleaseVersion.newer("1.0.0","1.0"));check(!ReleaseVersion.newer("1.2-rc","1.0"));check(!ReleaseVersion.newer("1.1","2.4.6"));
   check(ReleaseVersion.routes(src,mirrors,true).size()==3);check(ReleaseVersion.routes(src,mirrors,false).size()==1);
   for(String url:ReleaseVersion.routes(src,mirrors,true)){check(ReleaseVersion.allowed(new URL(url),true,mirrors));check(!ReleaseVersion.allowed(new URL(url),false,mirrors));}

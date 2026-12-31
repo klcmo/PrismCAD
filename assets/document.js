@@ -89,7 +89,7 @@ class EngineeringDocument {
 }
 let currentDoc=new EngineeringDocument();
 function showDocumentInfo(){
- $('fileTitle').textContent=currentDoc.source.name||'棱镜看图';$('docSummary').textContent=currentDoc.describe();
+ $('fileTitle').textContent=currentDoc.source.name||'榫迹';$('docSummary').textContent=currentDoc.describe();
  $('inspectDoc').hidden=!currentDoc.canBrep;$('detailsDlg').showModal();
 }
 function exportHint(){

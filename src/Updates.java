@@ -60,7 +60,7 @@ final class Updates {
         JSONArray assets=j.getJSONArray("assets");String base="https://github.com/"+repo+"/releases/download/"+tag+"/";
         for(int i=0;i<assets.length();i++){
             JSONObject a=assets.getJSONObject(i);String name=a.optString("name"),digest=a.optString("digest");long size=a.optLong("size");
-            if(!name.equals("Prism-"+ver+".apk")||!digest.matches("sha256:[a-f0-9]{64}")||size<1||size>CAP||!a.optString("browser_download_url").equals(base+name))continue;
+            if(!name.equals("TenonCAD-"+ver+".apk")||!digest.matches("sha256:[a-f0-9]{64}")||size<1||size>CAP||!a.optString("browser_download_url").equals(base+name))continue;
             Release r=new Release();r.tag=tag;r.hash=digest.substring(7);r.length=size;r.link=base+name;return r;
         }throw new IOException("No authenticated asset");
     }
@@ -70,7 +70,7 @@ final class Updates {
             if(!ReleaseVersion.allowed(u,apk,mirrorEnabled()?mirrors:Collections.<String>emptyList()))throw new IOException();
             HttpsURLConnection c=(HttpsURLConnection)u.openConnection();if(!test)active=c;
             c.setConnectTimeout(test?3500:9000);c.setReadTimeout(test?3500:15000);c.setUseCaches(false);c.setInstanceFollowRedirects(false);
-            c.setRequestProperty("User-Agent","PrismCAD-Android");c.setRequestProperty("Accept",apk?"application/octet-stream":"application/vnd.github+json");c.setRequestProperty("Accept-Encoding","identity");if(test)c.setRequestProperty("Range","bytes=0-65535");
+            c.setRequestProperty("User-Agent","TenonCAD-Android");c.setRequestProperty("Accept",apk?"application/octet-stream":"application/vnd.github+json");c.setRequestProperty("Accept-Encoding","identity");if(test)c.setRequestProperty("Range","bytes=0-65535");
             try{int status=c.getResponseCode();if(status==404&&!apk)throw new FileNotFoundException();if(status==200)return c;if(test&&status==206&&c.getHeaderField("Content-Range")!=null&&c.getHeaderField("Content-Range").startsWith("bytes 0-"))return c;
                 if(status<300||status>=400||c.getHeaderField("Location")==null)throw new IOException();u=new URL(u,c.getHeaderField("Location"));
             }catch(Exception e){c.disconnect();throw e;}c.disconnect();
@@ -97,7 +97,7 @@ final class Updates {
             File dir=new File(app.getCacheDir(),"verified-updates");if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
             File[] old=dir.listFiles();if(old!=null)for(File f:old)if(f.isFile()&&!f.equals(ready))f.delete();tmp=File.createTempFile("prism-",".apk",dir);
             for(String src:urls){if(cancelled||stopped)return;try{fetch(src,r,tmp);if(cancelled||stopped)return;
-                File out=new File(dir,"Prism-"+r.tag+".apk");if(!tmp.renameTo(out))throw new IOException();
+                File out=new File(dir,"TenonCAD-"+r.tag+".apk");if(!tmp.renameTo(out))throw new IOException();
                 ready=out;say("已验证 · 点此另存 APK","save");return;
             }catch(Exception retry){if(!cancelled)say("换线路重试 · 点此取消","busy");}}
             throw new IOException();

@@ -1,10 +1,10 @@
-# Prism · 棱镜看图
+# 榫迹 · TenonCAD
 
 在 Android 手机上用的看图工具：看 CAD 图纸、转三维模型、测尺寸。文件在本机解析，不用注册。
 
-本地开发版：1.0 Beta 2 · [现场看图说明](docs/USER_GUIDE.md#现场看图)
+本地开发版：1.0 Beta 3 · [现场看图说明](docs/USER_GUIDE.md#现场看图)
 
-**[上一版 1.0 Beta 1](https://github.com/klcmo/PrismCAD/releases/tag/v1.0.0-beta.1)** · Android 8.0+ · 测试版，请保留原图。
+**[上一版 1.0 Beta 1](https://github.com/klcmo/TenonCAD/releases/tag/v1.0.0-beta.1)** · Android 8.0+ · 测试版，请保留原图。
 
 ## 第一次用
 
@@ -35,4 +35,4 @@
 
 网格和图片测量不能替代加工原图。更新检查默认关闭。[隐私与更新](docs/UPDATES.md)
 
-[使用手册](docs/USER_GUIDE.md) · [构建](docs/BUILD.md) · [更新记录](CHANGELOG.md) · [贡献](CONTRIBUTING.md) · [安全](SECURITY.md) · [许可](THIRD_PARTY_NOTICES.md) · [反馈](https://github.com/klcmo/PrismCAD/issues)
+[使用手册](docs/USER_GUIDE.md) · [构建](docs/BUILD.md) · [更新记录](CHANGELOG.md) · [贡献](CONTRIBUTING.md) · [安全](SECURITY.md) · [许可](THIRD_PARTY_NOTICES.md) · [反馈](https://github.com/klcmo/TenonCAD/issues)

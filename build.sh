@@ -6,7 +6,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 export JAVA_TOOL_OPTIONS='-Xms16m -Xmx384m -XX:ActiveProcessorCount=2 -XX:-UsePerfData'
 SDK=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
 KEYDIR=${KEYDIR:-$PWD/../.prism-signing}
-APK="${APK:-$PWD/../Prism-1.0.0-beta.2.apk}"
+APK="${APK:-$PWD/../TenonCAD-1.0.0-beta.3.apk}"
 umask 077
 mkdir -p assets "$KEYDIR"
 work=$(mktemp -d)
@@ -20,7 +20,7 @@ zipalign -f 4 "$work/app.apk" "$work/aligned.apk"
 if [ ! -e "$KEYDIR/release.p12" ];then
   if [ "${REQUIRE_SIGNING:-0}" = 1 ] || [ -e "$KEYDIR/pass" ];then echo 'Expected signing key missing; refusing to replace it.' >&2;exit 1;fi
   openssl rand -hex 32 > "$KEYDIR/pass"
-  keytool -genkeypair -alias prism -keystore "$KEYDIR/release.p12" -storetype PKCS12 -storepass:file "$KEYDIR/pass" -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=Prism Local App'
+  keytool -genkeypair -alias prism -keystore "$KEYDIR/release.p12" -storetype PKCS12 -storepass:file "$KEYDIR/pass" -keyalg RSA -keysize 3072 -validity 10000 -dname 'CN=TenonCAD Local App'
 fi
 java -cp "${TOOL_JARS:-/usr/share/java}/*" com.android.apksigner.ApkSignerTool sign --ks "$KEYDIR/release.p12" --ks-pass "file:$KEYDIR/pass" --v4-signing-enabled false --out "$work/result.apk" "$work/aligned.apk"
 java -cp "${TOOL_JARS:-/usr/share/java}/*" com.android.apksigner.ApkSignerTool verify --verbose "$work/result.apk"

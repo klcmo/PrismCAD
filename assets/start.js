@@ -3,7 +3,7 @@ function homeVisible(){return !$('startPage').hidden}
 function refreshStart(){
  if(!homeVisible())return;
  let list=[];try{const raw=JSON.parse(Bridge.recents());if(Array.isArray(raw))list=raw.slice(0,5)}catch{}
- const root=$('startRows');root.replaceChildren();root.hidden=!list.length;$('startEmpty').hidden=!!list.length;$('allRecent').hidden=!list.length;
+ const root=$('startRows');root.replaceChildren();root.hidden=!list.length;$('startEmpty').hidden=!!list.length;$('allRecent').hidden=false;
  const remember=$('rememberFiles').checked;
  $('emptyLabel').textContent=remember?'暂无最近文件':'最近记录已关闭';
  $('emptyInfo').textContent=remember?'打开过的图纸会显示在这里。':'可在右上角的看图设置中开启。';
