@@ -74,7 +74,7 @@ function materialPreset(){if(!model||flat||cad.mode==='original')return;let m=mo
 }
 function spin(){if(spinFrame){stopSpin();return}if(!model||flat)return;let last=performance.now();$('spin').textContent='停止旋转';function tick(now){yaw+=Math.min(now-last,80)*.00045;last=now;movingDraw();spinFrame=requestAnimationFrame(tick)}spinFrame=requestAnimationFrame(tick)}
 function stopSpin(){if(spinFrame){cancelAnimationFrame(spinFrame);spinFrame=0;$('spin').textContent='自动旋转';draw()}}
-function diagnostic(){const d=currentDoc;if(!d.mesh)return '';return ['TenonCAD 1.1.0-beta.1',d.source.ext.toUpperCase()||'示例',d.source.engine,d.mesh.flat?'二维预览':d.canBrep?'实体原件可用':'网格预览','顶点 '+d.mesh.vertices+' / 三角面 '+d.mesh.triangles,'单位 '+(d.assumed?'推断':d.unit),'实体检查 '+(d.topology?(d.topology.valid?'通过':'异常'):'未执行')].join('\n')}
+function diagnostic(){const d=currentDoc;if(!d.mesh)return '';return ['TenonCAD 1.1.0-beta.2',d.source.ext.toUpperCase()||'示例',d.source.engine,d.mesh.flat?'二维预览':d.canBrep?'实体原件可用':'网格预览','顶点 '+d.mesh.vertices+' / 三角面 '+d.mesh.triangles,'单位 '+(d.assumed?'推断':d.unit),'实体检查 '+(d.topology?(d.topology.valid?'通过':'异常'):'未执行')].join('\n')}
 function textFind(dir){
  if(!flat||!drawing2d)return;
  const q=$('findQuery').value.trim().toLowerCase(),s=drawing2d;let matches=[];

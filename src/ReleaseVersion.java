@@ -14,8 +14,8 @@ public final class ReleaseVersion {
  static boolean allowed(URL u,boolean apk,List<String> mirrors){
   if(!"https".equals(u.getProtocol())||u.getUserInfo()!=null||(u.getPort()!=-1&&u.getPort()!=443))return false;
   String host=u.getHost();
-  if(!apk)return host.equals("api.github.com");
-  return host.equals("github.com")||host.equals("api.github.com")||host.equals("release-assets.githubusercontent.com")||host.equals("objects.githubusercontent.com")||host.equals("github-releases.githubusercontent.com")||mirrors.contains("https://"+host+"/");
+  if(!apk)return host.equals("api.github.com")||host.equals("raw.githubusercontent.com")||host.equals("gitee.com")||host.equals("foruda.gitee.com");
+  return host.equals("gitee.com")||host.equals("foruda.gitee.com")||host.equals("github.com")||host.equals("api.github.com")||host.equals("release-assets.githubusercontent.com")||host.equals("objects.githubusercontent.com")||host.equals("github-releases.githubusercontent.com")||mirrors.contains("https://"+host+"/");
  }
  static List<String> routes(String link,List<String> mirrors,boolean use){
   if(!link.matches("https://github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+/releases/download/v?[0-9.]+(-beta[.][0-9]+)?/TenonCAD-[0-9.]+(-beta[.][0-9]+)?\\.apk"))throw new IllegalArgumentException();

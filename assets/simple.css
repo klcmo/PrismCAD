@@ -52,9 +52,6 @@
 #startPage .openTile .formats{margin:6px 0 0;font-size:12px}
 #startPage .homeShortcuts{margin-top:14px}
 #startPage .startSection{margin-top:18px}
-#startPage #startEmpty{background:none;border:none;padding:12px 4px}
-#startPage #startEmpty .homeGlyph,#startPage #emptyLabel{display:none}
-#startPage #startEmpty #emptyInfo{font-size:13px;color:var(--dim)}
 #docHeader #name{padding-inline:7px;font-size:15px}
 #prefsDlg details,#lessonMenu details,#panel details.extra{border-top:1px solid #8099b732;margin-top:8px}
 #prefsDlg summary,#panel details.extra summary,#lessonMenu summary{font-size:14px;min-height:45px;line-height:1.5;padding:12px 2px;cursor:pointer}
@@ -81,3 +78,6 @@
 #recDlg .shelfItem button:first-child span:last-child{max-width:100%}
 #recDlg .shelfItem button:first-child span:last-child:only-child{white-space:normal}
 #recDlg:not(.managing) #recentRows{max-height:53vh}
+
+@media(min-width:700px){#homeGrid.noShelf{display:block;max-width:500px;margin:auto}}
+#updateRibbon{max-width:96vw}#updateRibbon #updateAction{height:auto;min-height:42px;line-height:1.4;white-space:normal;text-align:left}

@@ -7,7 +7,8 @@ function updateEdge(text,state){
  if(state==='status')updateTimeout=setTimeout(()=>updateEdge('','hide'),5200);
 }
 $('updateAction').onclick=()=>{
- if(updateState==='offer')Bridge.fetchUpdate();
+ if(updateState==='retry')Bridge.checkUpdate();
+ else if(updateState==='offer')Bridge.fetchUpdate();
  else if(updateState==='busy')Bridge.cancelUpdate();
  else if(updateState==='save')Bridge.saveUpdate();
 };

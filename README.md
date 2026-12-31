@@ -2,11 +2,11 @@
 
 在 Android 手机上用的看图工具：看 CAD 图纸、转三维模型、测尺寸。文件在本机解析，不用注册。
 
-**[下载榫迹 1.1 Beta 1 · Android 8.0+](https://github.com/klcmo/TenonCAD/releases/download/v1.1.0-beta.1/TenonCAD-1.1.0-beta.1.apk)** · [发布说明](https://github.com/klcmo/TenonCAD/releases/tag/v1.1.0-beta.1)
+**1.1 Beta 2 · Android 8.0+** · [Gitee 下载](https://gitee.com/klcmo/TenonCAD/releases/download/v1.1.0-beta.2/TenonCAD-1.1.0-beta.2.apk) · [GitHub 下载](https://github.com/klcmo/TenonCAD/releases/download/v1.1.0-beta.2/TenonCAD-1.1.0-beta.2.apk) · [发布说明](docs/RELEASE.md)
 
 ## 第一次用
 
-打开文件，或点「新手练习」跟着提示操作。看图时点「测量」取尺寸，点「工具」搜索功能。已有 1.0 Beta 5 的用户可在设置里检查更新。
+打开文件，或点「新手练习」跟着提示操作。看图时点「测量」取尺寸，点「工具」搜索功能。旧版检查更新失败时，请从上方链接下载并覆盖安装，无需卸载。
 
 默认将成功打开的文件存入「我的图纸」。副本只在本机，卸载会删除，请保留原件。测试版测量结果请复核。
 

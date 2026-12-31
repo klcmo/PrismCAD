@@ -7,10 +7,8 @@ function refreshStart(){
  homeCopies=typeof savedRows!=='undefined'&&savedRows.length>0;
  if(homeCopies)list=savedRows.slice(0,3);
  $('shelfTitle').textContent=homeCopies?'已存图纸':'最近打开';
- const root=$('startRows');root.replaceChildren();root.hidden=!list.length;$('startEmpty').hidden=!!list.length;$('allRecent').hidden=!list.length;
- const remember=$('rememberFiles').checked;
- $('emptyLabel').textContent=remember?'暂无最近文件':'最近记录已关闭';
- $('emptyInfo').textContent=remember?'打开一张图，或先试试新手练习。':'可在右上角的看图设置中开启。';
+ const root=$('startRows');root.replaceChildren();root.hidden=!list.length;
+ $('homeShelf').hidden=!list.length;$('homeGrid').classList.toggle('noShelf',!list.length);
  $('resumeDoc').hidden=!model;$('resumeName').textContent=model?title:'';
  for(const row of list){
   const el=document.createElement('button'),chip=document.createElement('span'),txt=document.createElement('span'),file=document.createElement('strong'),info=document.createElement('small'),arrow=document.createElement('span');
