@@ -11,6 +11,10 @@ class UpdateCheck{
   check(ReleaseVersion.accepts("1.0.0-beta.10",true,"1.0.0-beta.2"));check(!ReleaseVersion.accepts("1.0.0-beta.2",true,"1.0.0-beta.10"));
   check(ReleaseVersion.accepts("1.0.0",false,"1.0.0-beta.1"));check(!ReleaseVersion.accepts("2.0.0-beta.1",true,"1.0.0"));
   check(!ReleaseVersion.accepts("1.2.0-beta.2",false,"1.0.0-beta.1"));check(ReleaseVersion.routes(src.replace("1.0.1","1.0.0-beta.2"),mirrors,true).size()==3);
+  for(String old:Arrays.asList("1.0.0-beta.5","1.0.0-beta.9"))check(ReleaseVersion.accepts("1.1.0-beta.1",true,old));
+  check(!ReleaseVersion.accepts("1.1.0-beta.1",true,"1.1.0-beta.1"));
+  check(!ReleaseVersion.accepts("1.1.0-beta.1",true,"1.0.0"));
+  check(ReleaseVersion.routes(src.replace("1.0.1","1.1.0-beta.1"),mirrors,false).size()==1);
   System.out.println("version, metadata isolation, direct mode, two mirror routes and redirect validation OK");
  }
 }

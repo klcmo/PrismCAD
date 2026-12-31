@@ -40,3 +40,44 @@
 #recDlg .tiles .shelfItem button:not(:first-child){flex:1;min-width:32px;padding:0 2px}
 #recDlg .tiles .shelfItem .docType{width:100%}
 #recDlg .shelfItem button:nth-child(3):last-child{color:var(--gray)}
+/* Keep the first screen short; full search ignores the selected category. */
+#toolTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px 0 4px}
+#menuDlg #toolTabs button{color:var(--gray);padding:0;background:transparent;border:1px solid transparent;border-radius:12px;font-size:14px;height:43px}
+#menuDlg #toolTabs button.active{color:var(--mint);border-color:currentColor;font-weight:650}
+#menuDlg #toolGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#menuDlg #toolGrid h3{font-size:13px;color:var(--gray);line-height:1.4;margin:9px 2px 1px}
+#menuDlg #toolGrid button{height:auto;min-height:48px;white-space:normal}
+#view nav #allTools{flex:1;font-weight:500}
+#startPage .openTile{min-height:112px;padding-inline:22px}
+#startPage .openTile .formats{margin:6px 0 0;font-size:12px}
+#startPage .homeShortcuts{margin-top:14px}
+#startPage .startSection{margin-top:18px}
+#startPage #startEmpty{background:none;border:none;padding:12px 4px}
+#startPage #startEmpty .homeGlyph,#startPage #emptyLabel{display:none}
+#startPage #startEmpty #emptyInfo{font-size:13px;color:var(--dim)}
+#docHeader #name{padding-inline:7px;font-size:15px}
+#prefsDlg details,#lessonMenu details,#panel details.extra{border-top:1px solid #8099b732;margin-top:8px}
+#prefsDlg summary,#panel details.extra summary,#lessonMenu summary{font-size:14px;min-height:45px;line-height:1.5;padding:12px 2px;cursor:pointer}
+#panel details.extra summary{font-size:13px;color:var(--mint)}
+#prefsDlg details label{display:flex;align-items:center;gap:8px;min-height:46px;padding:4px 0;margin:0}
+#prefsDlg .versionRow{display:flex;align-items:center;justify-content:space-between;padding-top:16px;border-top:1px solid #8099b732;margin-top:10px}
+.versionRow small{display:block;letter-spacing:0;font:12px system-ui;color:var(--gray);margin-top:4px}
+#prefsDlg #checkUpdate{margin:0;width:auto;padding-inline:14px}
+#measure #otherMode{overflow:hidden;text-overflow:ellipsis;text-align:left;padding-left:10px;color:var(--mint)}
+#panel #measure #quickModes button{min-height:43px;font-size:14px}
+#smartRow:not([hidden]){margin-top:5px}
+#panel #measure #smartClear{min-height:36px}
+#panel #partName{margin:4px 0 8px}
+#panel .pieceRow:empty{display:none}
+@media(max-height:460px){#menuDlg #toolGrid{grid-template-columns:repeat(4,minmax(0,1fr))}#menuDlg #toolGrid button{min-height:42px}}
+
+#recDlg:not(.managing) .manageOnly,#recDlg:not(.managing) #savedSummary{display:none}
+#recDlg #manageFiles{margin-left:auto;background:none;border:0;color:var(--mint);font-size:14px}
+#recDlg #manageFiles+button{margin-left:0}
+#recDlg .shelfItem button:first-child span:last-child{white-space:normal;overflow-wrap:anywhere}
+#recDlg .shelfItem .manageOnly{color:#f09a8a}
+.paperTheme #recDlg .shelfItem .manageOnly{color:#97372c}
+#recDlg .shelfItem button:first-child span:last-child small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#recDlg .shelfItem button:first-child span:last-child{max-width:100%}
+#recDlg .shelfItem button:first-child span:last-child:only-child{white-space:normal}
+#recDlg:not(.managing) #recentRows{max-height:53vh}

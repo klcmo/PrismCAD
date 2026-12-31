@@ -21,7 +21,13 @@ if($('quickModes'))$('quickModes').onclick=e=>{
  if(!option||option.disabled||option.hidden)return;
  select.value=mode;select.onchange();
 };
-function updateMode(){syncQuickModes(ruler.mode);if(typeof fieldHint==='function'){const hint=fieldHint(currentDoc,ruler);if($('fieldHint').textContent!==hint)$('fieldHint').textContent=hint}let mode=ruler.mode;$('smartRow').hidden=mode!=='smart'&&mode!=='cadCircle';$('finishArea').hidden=mode!=='cadArea';$('finishArea').disabled=ruler.points.length<3;$('lock').hidden=mode!=='dist';$('snapBox').hidden=['cadCircle','line','face','rim','planes','bore','axes','wall'].includes(mode);$('undoM').disabled=!ruler.undo.length;$('redoM').disabled=!ruler.redo.length;$('calibrate').disabled=!ruler.records.some(a=>a.len>0);$('flatMeasure').classList.toggle('active',flat&&cad.tool==='measure')}
+function updateMode(){syncQuickModes(ruler.mode);if(typeof fieldHint==='function'){const hint=fieldHint(currentDoc,ruler);if($('fieldHint').textContent!==hint)$('fieldHint').textContent=hint}let mode=ruler.mode;const partial=!!(ruler.smart||ruler.reference||ruler.points.length);
+ $('smartRow').hidden=!partial||!['smart','cadCircle'].includes(mode);
+ $('markActions').hidden=!ruler.records.length&&!ruler.undo.length&&!ruler.redo.length&&!partial;
+ $('redoM').hidden=!ruler.redo.length;
+ $('erase').hidden=!ruler.records.length;
+ $('otherMode').textContent=['smart','dist','angle','circle','cadCircle','cadArea'].includes(mode)?'更多测量 ›':($('method').selectedOptions?.[0]?.textContent||'更多测量')+' ›';
+ $('finishArea').hidden=mode!=='cadArea';$('finishArea').disabled=ruler.points.length<3;$('lock').hidden=mode!=='dist';$('snapBox').hidden=['cadCircle','line','face','rim','planes','bore','axes','wall'].includes(mode);$('undoM').disabled=!ruler.undo.length;$('redoM').disabled=!ruler.redo.length;$('calibrate').disabled=!ruler.records.some(a=>a.len>0);$('flatMeasure').classList.toggle('active',flat&&cad.tool==='measure')}
 function resetRuler(){if(!ruler)return;ruler.smart=null;ruler.reference=null;clearPatch();ruler.points=[];ruler.records=[];ruler.undo=[];ruler.redo=[];updateMode()}
 function pushMark(o){if(ruler.records.length>=40)ruler.records.shift();ruler.records.push(o);ruler.points=[];overlay()}
 function message(s){hint(s)}

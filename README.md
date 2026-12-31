@@ -2,13 +2,13 @@
 
 在 Android 手机上用的看图工具：看 CAD 图纸、转三维模型、测尺寸。文件在本机解析，不用注册。
 
-本地开发版：1.0 Beta 5 · [现场看图说明](docs/USER_GUIDE.md#现场看图)
-
-**[上一版 1.0 Beta 1](https://github.com/klcmo/TenonCAD/releases/tag/v1.0.0-beta.1)** · Android 8.0+ · 测试版，请保留原图。
+**[下载榫迹 1.1 Beta 1 · Android 8.0+](https://github.com/klcmo/TenonCAD/releases/download/v1.1.0-beta.1/TenonCAD-1.1.0-beta.1.apk)** · [发布说明](https://github.com/klcmo/TenonCAD/releases/tag/v1.1.0-beta.1)
 
 ## 第一次用
 
-打开文件，或点首页「四孔法兰」。单指旋转，双指缩放和平移。点「测量」试测孔径，点文件名查看单位和解析状态。
+打开文件，或点「新手练习」跟着提示操作。看图时点「测量」取尺寸，点「工具」搜索功能。已有 1.0 Beta 5 的用户可在设置里检查更新。
+
+默认将成功打开的文件存入「我的图纸」。副本只在本机，卸载会删除，请保留原件。测试版测量结果请复核。
 
 | 文件 | 支持情况 |
 | --- | --- |

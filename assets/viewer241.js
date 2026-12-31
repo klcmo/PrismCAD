@@ -79,6 +79,7 @@ function applyPrefs(){
  for(const id of prefIds)if(typeof settings241[id]==='boolean')$(id).checked=settings241[id];
  if(['lite','auto','high'].includes(settings241.quality))$('quality').value=settings241.quality;
  const tools=['lookBtn','measureBtn','sliceBtn','partsBtn'];if(tools.includes(settings241.firstTool))$('firstTool').value=settings241.firstTool;
+ $('sliceBtn').hidden=$('firstTool').value!=='sliceBtn'&&cad.axis<0;
  for(const id of tools)$(id).style.order=id===$('firstTool').value?'1':'2';
  document.body.classList.toggle('still',$('reduceMotion').checked);document.body.classList.toggle('noCount',!$('showCount').checked);
 }
