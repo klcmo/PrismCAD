@@ -25,3 +25,17 @@
 button:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
 @media(max-width:360px){#startPage .headAction{width:54px;gap:3px}#docHeader button{padding:0 4px}#panel .pieceRow button,#panel .controls button{padding:0 4px;font-size:12px}}
 @media(max-height:450px){#panel button,#panel select{min-height:35px}#menuDlg .actions{grid-template-columns:repeat(4,minmax(0,1fr))}#menuDlg{max-width:650px}}
+#tour{max-width:400px;padding:18px 20px 20px;overscroll-behavior:contain}
+#tour .tourTop,#tour .tourFoot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tourCount{color:var(--mint);font-size:13px;white-space:pre}
+#tour #tourSkip{background:none;color:var(--gray);border:none;padding:0 6px}
+#tourArt{display:block;color:var(--mint);width:100%;height:clamp(90px,22vh,168px);background:radial-gradient(#7aefd021 1px,transparent 1px) center/16px 16px;border-radius:14px}
+#tourTitle{font-size:20px;margin:15px 0 6px}
+#tourBody{font-size:15px;line-height:1.65;min-height:5em;margin:0 0 16px}
+#tour .tourRail{height:3px;background:#8097ab33;border-radius:4px;margin:0 0 12px;overflow:hidden}
+#tourTrack{display:block;height:100%;background:var(--mint)}
+#tour .tourFoot button{flex:1;height:46px}
+#tour #tourNext{background:var(--mint);color:#072b29}.paperTheme #tour #tourNext{color:white}
+#tourPrev:disabled{opacity:.4}
+#startPage #tourReplay{font-size:13px;color:var(--mint);min-height:42px}
+@media(max-height:480px) and (min-width:520px){#tour{max-width:640px;max-height:94vh;padding:10px 18px}#tourArt{width:32%;float:left;margin-right:14px;height:104px}#tour .tourFoot{clear:both}#tourBody{min-height:0;font-size:14px}#tourTitle{margin:5px 0}}

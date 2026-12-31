@@ -1,0 +1,12 @@
+const vm=require('vm'),fs=require('fs'),assert=require('assert');
+const elements={},$=k=>elements[k]??={style:{}},prefs={quality:'high'};let saved,home=true;
+const ctx=vm.createContext({$,homeVisible:()=>home,document:{querySelector:()=>null},Bridge:{saveSettings:v=>saved=JSON.parse(v)},settings241:prefs});
+const tour=$('tour');tour.showModal=()=>tour.open=true;tour.close=()=>{tour.open=false;tour.onclose()};
+vm.runInContext(fs.readFileSync('assets/tour.js','utf8'),ctx);
+ctx.openTour(true);assert(tour.open&&$('tourPrev').disabled);$('tourNext').onclick();assert($('tourCount').textContent.includes('2 / 4'));$('tourPrev').onclick();assert($('tourPrev').disabled);
+$('tourSkip').onclick();assert(saved.tourSeen&&saved.quality==='high');ctx.openTour(true);assert(!tour.open);ctx.openTour();assert(tour.open);
+for(let i=0;i<4;i++)$('tourNext').onclick();assert(!tour.open);home=false;ctx.openTour();assert(!tour.open);
+const js=fs.readFileSync('assets/precision.js','utf8');ctx.img={style:{}};ctx.sx=37;ctx.sy=-20;ctx.mag=3.25;
+vm.runInContext(js.slice(js.indexOf('function reposition()'),js.indexOf('function fitSheet()'))+';reposition()',ctx);
+assert.equal(ctx.img.style.width,'325%');assert.equal(ctx.img.style.top,'-112.5%');assert.equal(ctx.img.style.transform,'translate(37px,-20px)');
+console.log('首次引导、跳过、回看、偏好保留及图纸放大中心验证通过');

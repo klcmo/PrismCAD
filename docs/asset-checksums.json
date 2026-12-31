@@ -1,6 +1,6 @@
 {
   "assets/LICENSE": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-  "assets/app.js": "391df26937142349f52725204727d88f8e70e8e9effd0cc0df7a8a561c8bbe16",
+  "assets/app.js": "770b0631ec8fa06caf6d5872bce314d987fc191290309f8e023f2034bd0cb3e4",
   "assets/assembly.js": "48c9ad8c71ef7f3240d18e1414240ea64a4ab7b7b5882ba00717069121eeb828",
   "assets/cad.js": "a31fdea85a0087e44a796faaecf1bb15a32b2cb08849050fafaba5bb861d0be8",
   "assets/cardis-license": "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0",
@@ -12,10 +12,10 @@
   "assets/dwg.js": "6e01b6f8014c394a5798364643151736a517a2c963614d09f8b7af888f3eccfb",
   "assets/dxf-license": "56eb37102e6e49ce363e8021f017fe0a6de61d3705273bed307110a3386cb42f",
   "assets/dxf.js": "445dd62529369a4ef32520d8b6232031ea8af01f1029b08b2d876ff6b7807b7b",
-  "assets/engineering.js": "a355914ff873cc6e442078a394a42e6e519c7dcb6f380f6d048f3f405748c12f",
+  "assets/engineering.js": "f3a78cf6f87fc46962d437ef7f62d3a07fb4a1963ce7cc921ceb7c47d587dd87",
   "assets/field.js": "df448aca6a4b01b460dff0e3cee5af000d0fba15dc30daea53c4e8a7437d17d4",
   "assets/gltf.js": "0ed50dd7d9ee921bfc81c4c37a67fde8c6057a3c22fd4953553cf0eed1b6dc46",
-  "assets/index.html": "28a45bea768ccaf2ed9a4dddfe54734cab4ae1a62b353ed2578b281d3f1ecb3d",
+  "assets/index.html": "727dd9f86bbe97be09cc140a2b7c682e345b3815c17a55986a984464de323bc3",
   "assets/jcadlib-license": "d0780dece3a234e58d63395f3f57440aa6bfd1613b887993a46d88e914995c47",
   "assets/kernel.js": "68148cd959712310d0f927fca2d737f52d216d532b4f1d6f7d09083da2f01f9e",
   "assets/layers.js": "e85110de910084556f308b98183a238256a4b86931c4cce28f75658b9f85900e",
@@ -37,9 +37,9 @@
   "assets/occt8/demo.js": "9145d3790850db2d244b83d8ca580c3dd5d085faf81b5a21aad3f2212d2f6a82",
   "assets/occt8/entry.js": "cc68fe09784f8eaff74231e93136c7d963a7ea11e0170bce2dea14ba1bb693e9",
   "assets/paperMeasure.js": "67c869cd522ab93c0fe047913f3f2f5e3c1c293fbabf436ea96a735f02e0e196",
-  "assets/precision.js": "cd0731d67586052339f8d45db872e4e85f370d2b88856a9910198f13086201b6",
+  "assets/precision.js": "145b333b37dd7eaba72fc9cadbdce5132840c391466f4476d7339306cd9a82f5",
   "assets/release.css": "a315497999b2453f9aad6c4513e651db14e8e3a5449b0b76f6a1652db8342221",
-  "assets/release.js": "a114c68d82683da54b7aeb07f83a9a26cd4c3873427257c13e2700748b304ccf",
+  "assets/release.js": "9f3f98374a99b672a86678e954f63d98fbe5a9817528456a1d7c10e5d767f42e",
   "assets/releases.json": "167e1f0edcd42401ac00ad77d41bdafb50a38f0476ea3fdf5e4792b9553cf87c",
   "assets/review.js": "85ea3387a6d839f9a38f51c6b2876e8edcd5f499747a9c5b5d1321fd06f0f29b",
   "assets/routes.js": "3ce79f7f7ced9183de54a2404ceccdb2e8c9faa3013e3280f6cd8638ef91070e",
@@ -50,7 +50,8 @@
   "assets/studio.js": "564ec80b68aba5c0c7f570edf111498cbbfb5240abc6fc79adaff566b1522ad8",
   "assets/three-license": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
   "assets/three.js": "83b2e7b72a2ec2b1364f8134a5b347e4b53d08f8deb14b3a5d43b64efe0704ed",
+  "assets/tour.js": "ed1e469a7c49ebe0dec03cce169408e0199ae43d39bed3576bab6cc6101dbb20",
   "assets/updates.js": "aabf7957c0e823b1c36f11123e05174f794b67e38b6f22c011e01dbc938a4439",
   "assets/viewer241.js": "d7e388bab04129692da4bea257379b67b52f139a11f511069d919d4ccd0c444f",
-  "assets/workspace.css": "49b188a6f13ec707f18ddabd82a8a22a9caf1c614776c487d391833abfca4637"
+  "assets/workspace.css": "1cc82b44f07b2524b7ad2e9da7ae2e2c187297e8a005f59bd6b80fd7fe6a8a7f"
 }

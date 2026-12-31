@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),T=THREE,view=$('view'),fmt=$('fmt'),formats='glb gltf obj stl ply off 3mf usdz usda dae amf x3d wrl'.split(' '),url=URL.createObjectURL(new Blob([engineCode],{type:'application/javascript'}));
 let chunks=[],title,flat,model,timer,timeout,panX,panY,yaw,pitch,zoom;
-function info(t='榫迹 · 1.0.0-beta.5',s=''){
+function info(t='榫迹 · 1.0.0-beta.6',s=''){
  const about=arguments.length===0;
  $('guide').hidden=!about;$('msg').hidden=about;
  if(about)for(const item of $('guide').children)item.open=false;
@@ -14,11 +14,15 @@ function done(t){clearTimeout(timeout);$('wait').hidden=true;if(t){clearTimeout(
 const scene=new T.Scene(),camera=new T.OrthographicCamera(-1,1,1,-1,.01,50);camera.up.set(0,0,1);
 let renderer;try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(renderer.domElement)}catch(e){info('无法启动三维视图','请更新 Android 系统 WebView 并启用硬件加速。');throw e}
 scene.add(new T.AmbientLight(0xc0dafa,1.15));for(let [x,y,z,p,c] of [[3,-4,6,2.5,0xffffff],[-4,3,2,2,0x71e7ff],[1,1,-3,1,0xaccbff]]){let l=new T.DirectionalLight(c,p);l.position.set(x,y,z);scene.add(l)}
+// Cache the Android heap class rather than crossing the bridge on every frame.
+const smallHeap=(()=>{try{const mb=Bridge.memoryMB();return mb>0&&mb<=192}catch{return false}})();
 function pixelScale(w,h){
  const q=window.prismLite?'lite':$('quality').value,heavy=(model?.geometry?.attributes?.position?.count||0)>600000;
- const limit=q==='lite'?1.4:q==='high'?3.5:heavy?1.8:2.65;
- const budget=q==='lite'?1050000:q==='high'?3400000:heavy?1400000:2150000;
- return Math.min(devicePixelRatio,limit,Math.sqrt(budget/(w*h)),(renderer.capabilities.maxTextureSize||4096)/Math.max(w,h));
+ const limited=smallHeap||$('safeMesh').checked,hd=q==='high',lite=q==='lite';
+ const limit=lite?1.4:hd?4:heavy?2.25:3.25;
+ const budget=lite?1050000:limited?(heavy?1400000:2150000):hd?(heavy?3400000:4200000):heavy?2000000:3200000;
+ const dpr=devicePixelRatio*(hd&&!limited&&!heavy?1.2:1);
+ return Math.min(dpr,limit,Math.sqrt(budget/(w*h)),(renderer.capabilities.maxTextureSize||4096)/Math.max(w,h));
 }
 $('quality').onchange=()=>draw();
 let lastW=0,lastH=0; function draw(){if(window.prismLost)return;const {width:w,height:h}=view.getBoundingClientRect();if(!(w>0&&h>0))return;const pixels=pixelScale(w,h);if(renderer.getPixelRatio()!==pixels)renderer.setPixelRatio(pixels);if(w!==lastW||h!==lastH){

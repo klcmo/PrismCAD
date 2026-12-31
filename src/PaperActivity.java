@@ -21,7 +21,20 @@ public final class PaperActivity extends Activity {
   }});
  }
  void error(){runOnUiThread(new Runnable(){public void run(){if(!finished){status.setEnabled(true);status.setText("无法显示 PDF · 请检查文件、加密或容量（64 MiB）");prev.setEnabled(current>0);next.setEnabled(current+1<count);}}});}
- void show(final int index){if(index<0||index>=count||finished)return;prev.setEnabled(false);next.setEnabled(false);status.setEnabled(false);status.setText("正在绘制第 "+(index+1)+" 页…");render.execute(new Runnable(){public void run(){try(PdfRenderer.Page p=doc.openPage(index)){float scale=2800f/Math.max(p.getWidth(),p.getHeight());final Bitmap image=Bitmap.createBitmap(Math.max(1,Math.round(scale*p.getWidth())),Math.max(1,Math.round(scale*p.getHeight())),Bitmap.Config.ARGB_8888);image.eraseColor(Color.WHITE);p.render(image,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);runOnUiThread(new Runnable(){public void run(){if(finished){image.recycle();return;}status.setEnabled(true);current=index;if(!pageId.isEmpty())getSharedPreferences("workspace",0).edit().putString("page"+pageId,stamp+":"+index).apply();canvas.bitmap=image;canvas.resetMeasure();canvas.reset();status.setText("PDF     "+(index+1)+" / "+count+"     ·     点此跳页 / 亮屏");prev.setEnabled(index>0);next.setEnabled(index+1<count);}});}catch(Exception|OutOfMemoryError e){error();}}});}
+ private Bitmap renderPage(PdfRenderer.Page p){
+  int w=p.getWidth(),h=p.getHeight();
+  long heap=Runtime.getRuntime().maxMemory();
+  double pixels=Math.min(10000000d,heap/32d);
+  double scale=Math.min(4096d/Math.max(w,h),Math.sqrt(pixels/((double)w*h)));
+  for(int attempt=0;;attempt++){
+   Bitmap b=null;
+   try{
+    b=Bitmap.createBitmap(Math.max(1,(int)Math.round(scale*w)),Math.max(1,(int)Math.round(scale*h)),Bitmap.Config.ARGB_8888);
+    b.eraseColor(Color.WHITE);p.render(b,null,null,PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);return b;
+   }catch(OutOfMemoryError oom){if(b!=null)b.recycle();if(attempt>0)throw oom;scale*=.5;}
+  }
+ }
+ void show(final int index){if(index<0||index>=count||finished)return;prev.setEnabled(false);next.setEnabled(false);status.setEnabled(false);status.setText("正在绘制第 "+(index+1)+" 页…");render.execute(new Runnable(){public void run(){try(PdfRenderer.Page p=doc.openPage(index)){final Bitmap image=renderPage(p);runOnUiThread(new Runnable(){public void run(){if(finished){image.recycle();return;}status.setEnabled(true);current=index;if(!pageId.isEmpty())getSharedPreferences("workspace",0).edit().putString("page"+pageId,stamp+":"+index).apply();canvas.bitmap=image;canvas.resetMeasure();canvas.reset();status.setText("PDF     "+(index+1)+" / "+count+"     ·     点此跳页 / 亮屏");prev.setEnabled(index>0);next.setEnabled(index+1<count);}});}catch(Exception|OutOfMemoryError e){error();}}});}
  protected void onDestroy(){finished=true;render.execute(new Runnable(){public void run(){if(doc!=null)doc.close();if(local!=null)local.delete();}});render.shutdown();super.onDestroy();}
  final class Sheet extends View{
   Bitmap bitmap;float zoom=1,x,y,lastX,lastY,lastD,downX,downY;int fingers;Paint paint=new Paint(Paint.FILTER_BITMAP_FLAG),mark=new Paint(Paint.ANTI_ALIAS_FLAG);boolean measuring,tap;double factor=0;PointF a,b;Button mode;

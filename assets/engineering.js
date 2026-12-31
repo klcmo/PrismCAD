@@ -67,7 +67,7 @@ function post(w,h){let mode=cad.mode,line=mode==='edges'||mode==='hide';if(postF
  if(d>=.99999){gl_FragColor=vec4((style>1.5?vec3(.84,.95,1.):style>.5?vec3(.08,.16,.21):vec3(.56,.78,.87))*neighbors.a*.58,neighbors.a*.58);return;}
  float occ=0.,border=0.;
  for(int i=0;i<4;i++){float a=float(i)*.785398;vec2 dir=vec2(cos(a),sin(a));float l=dz(dir*1.55,d),r=dz(-dir*1.55,d);border=max(border,smoothstep(4.,16.,-min(l,r)-abs(max(l,r))*.65));if(ao>.5){for(int j=0;j<3;j++){float radius=3.+float(j*j)*3.;vec2 v=dir*radius;float x=dz(v,d)/radius,y=dz(-v,d)/radius;occ+=clamp((x+y)*.65-.045,0.,1.)*(1.-smoothstep(3.,9.,max(abs(x),abs(y))));}}}
- float contrast=length(neighbors.rgb-col.rgb);if(neighbors.a>.99)col.rgb=mix(col.rgb,neighbors.rgb,.31*smoothstep(.04,.35,contrast));col.rgb*=1.-.58*occ/12.;if(style>.5)col.rgb=mix(col.rgb,style>1.5?vec3(.72,.91,1.):vec3(.005,.021,.046),border);gl_FragColor=col;
+ float contrast=length(neighbors.rgb-col.rgb);if(neighbors.a>.99)col.rgb=mix(col.rgb,neighbors.rgb,.16*smoothstep(.04,.35,contrast));col.rgb*=1.-.58*occ/12.;if(style>.5)col.rgb=mix(col.rgb,style>1.5?vec3(.72,.91,1.):vec3(.005,.021,.046),border);gl_FragColor=col;
  #include <colorspace_fragment>
  gl_FragColor*=.42+.58*neighbors.a;
  }`});pass.add(new T.Mesh(new T.PlaneGeometry(2,2),material));effects={target,pass,cam,uniforms}}

@@ -14,7 +14,7 @@ public final class MainActivity extends Activity {
     private boolean ready;
     private void incoming(){
         if(ready)return;ready=true;Intent i=getIntent();String action=i.getAction();
-        if(!Intent.ACTION_VIEW.equals(action)&&!Intent.ACTION_SEND.equals(action)){js("refreshStart()");return;}
+        if(!Intent.ACTION_VIEW.equals(action)&&!Intent.ACTION_SEND.equals(action)){js("refreshStart();if(typeof openTour==='function')openTour(true)");return;}
         Uri file=i.getData();
         try{
             if(Intent.ACTION_SEND.equals(action)){Object stream=i.getParcelableExtra(Intent.EXTRA_STREAM);if(stream instanceof Uri)file=(Uri)stream;}
