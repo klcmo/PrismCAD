@@ -1,6 +1,6 @@
 const $=id=>document.getElementById(id),T=THREE,view=$('view'),fmt=$('fmt'),formats='glb gltf obj stl ply off 3mf usdz usda dae amf x3d wrl'.split(' '),url=URL.createObjectURL(new Blob([engineCode],{type:'application/javascript'}));
 let chunks=[],title,flat,model,timer,timeout,panX,panY,yaw,pitch,zoom;
-function info(t='榫迹 · 1.0.0-beta.6',s=''){
+function info(t='榫迹 · 1.0.0-beta.7',s=''){
  const about=arguments.length===0;
  $('guide').hidden=!about;$('msg').hidden=about;
  if(about)for(const item of $('guide').children)item.open=false;

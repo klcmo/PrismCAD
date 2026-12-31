@@ -98,7 +98,7 @@ function exportHint(){
  $('exportExact').hidden=!currentDoc.canBrep;
 }
 // A late reply from a cancelled reader must never replace a newer drawing.
-async function openDocument(name,ext,bytes,key=0){
+async function openDocument(name,ext,bytes,key=0,onReady=null){
  const ticket=++openTicket;pendingReader?.terminate();pendingReader=null;
  const next=new EngineeringDocument(name,ext,bytes?.byteLength||0);
  if(key&&typeof Bridge!=='undefined'&&Bridge.fingerprint)next.digest=Bridge.fingerprint(key);
@@ -129,6 +129,7 @@ async function openDocument(name,ext,bytes,key=0){
     done(next.sheet?.skip?'有 '+next.sheet.skip+' 项未展开，点文件名核对':next.mesh.large?'已启用轻量显示 · 全量三角面保留':m.nx?(m.nxInfo?.tip||'仅显示首段旧版 JT 网格 · 请复核单位及完整性'):m.partPreview?'实验性网格预览，可能缺面，请与原图核对':'');
     if(key&&typeof Bridge!=='undefined'&&Bridge.opened)Bridge.opened(key);if(typeof enterDrawing==='function')enterDrawing();if(typeof syncViewer==='function')syncViewer();if(typeof loadDesk==='function')loadDesk(next,key);
     try{studioInit(next.mesh.large?null:art);if(hasArt&&!art)done('低内存模式 · 保留网格，跳过材质副本')}catch{done('材质读取失败，已保留工程网格')}
+    if(onReady)try{onReady(next)}catch{done("教程未能启动，仍可手动看图")}
    }catch(e){fail(e.message)}
   };
   if(ext==='jt'||ext==='prt'){
