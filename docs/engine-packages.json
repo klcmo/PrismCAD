@@ -1,0 +1,27 @@
+{
+  "three": {
+    "version": "0.162.0",
+    "url": "https://registry.npmjs.org/three/-/three-0.162.0.tgz",
+    "integrity": "sha512-xfCYj4RnlozReCmUd+XQzj6/5OjDNHBy5nT6rVwrOKGENAvpXe2z1jL+DZYaMu4/9pNsjH/4Os/VvS9IrH7IOQ=="
+  },
+  "@mlightcad/libredwg-web": {
+    "version": "0.10.5",
+    "url": "https://registry.npmjs.org/@mlightcad/libredwg-web/-/libredwg-web-0.10.5.tgz",
+    "integrity": "sha512-SGuqhP5Ujo3Kj8miWwWWxIA4PwmoE30wcrEqtQTJgT2nLjD048G6+WeRPvm/AEFCEkxO9m6BdxdF3LEBIJP/Ow=="
+  },
+  "occt-wasm": {
+    "version": "5.32.0",
+    "url": "https://registry.npmjs.org/occt-wasm/-/occt-wasm-5.32.0.tgz",
+    "integrity": "sha512-06BixgM5l+BsB7MYmZ40tH7moSeO0WpYuT4bgFtlOFbNCJic6YTgUbL5+igUCT5hjCKPd8kHfBCmmy6a8rKxAw=="
+  },
+  "sculta-3d": {
+    "version": "0.6.0",
+    "url": "https://registry.npmjs.org/sculta-3d/-/sculta-3d-0.6.0.tgz",
+    "integrity": "sha512-PJIgDyjYaMhuuAn9WW5cUXvZ83RAOTLLk0c9W88zGkMyB+ipQj9sEEqhN/FPD2b3C9EBwFRl1BRCloy11ES+yw=="
+  },
+  "@esbuild/linux-arm64": {
+    "version": "0.25.12",
+    "url": "https://registry.npmjs.org/@esbuild/linux-arm64/-/linux-arm64-0.25.12.tgz",
+    "integrity": "sha512-8bwX7a8FghIgrupcxb4aUmYDLp8pX06rGh5HqDT7bB+8Rdells6mHvrFHHW2JAOPZUbnjUpKTLg6ECyzvas2AQ=="
+  }
+}

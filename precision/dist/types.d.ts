@@ -127,7 +127,12 @@ export interface StepExportOptions {
      */
     schema?: StepSchema | undefined;
 }
-/** Options controlling BRepMesh tessellation quality. */
+/**
+ * Options controlling BRepMesh tessellation quality. A shape keeps its mesh, and
+ * a later call returns that mesh when it is at least as fine as the options ask.
+ * A mesh from a BREP file does not tell its angular deflection, so such a mesh
+ * stays when only the angle asks for a finer one.
+ */
 export interface TessellateOptions {
     /** Maximum chord deviation from the true surface. Default: 0.1 */
     linearDeflection?: number | undefined;
@@ -157,6 +162,31 @@ export interface WireframeOptions {
     deflection?: number | undefined;
     /** Polyline source. Default: `"curve"` */
     source?: WireframeSource | undefined;
+}
+/** Options for {@link OcctKernel.approximatePoints}. */
+export interface ApproximatePointsOptions {
+    /**
+     * Largest distance from a point to the curve. Default `1e-3`. It must be above
+     * 0 with one of the other options. Without them, a tolerance of 0 or less gives
+     * a cubic through each point.
+     */
+    tolerance?: number | undefined;
+    /**
+     * Smallest degree to try, at least 1. Not used with `smoothing`. Default `3`,
+     * or `maxDegree` when that is lower.
+     */
+    minDegree?: number | undefined;
+    /**
+     * Largest degree to try, at most 14. With `smoothing`, it must be from 6 to 14.
+     * Default `8`, or `minDegree` when that is higher.
+     */
+    maxDegree?: number | undefined;
+    /**
+     * Weights of the curve's length, curvature and torsion. OCCT then makes a
+     * curve with a small weighted sum of the three. Such a curve can be farther
+     * from the points than `tolerance`, mostly when there are many points.
+     */
+    smoothing?: readonly [length: number, curvature: number, torsion: number] | undefined;
 }
 /** Options for WASM module initialization. */
 /** Emscripten module factory: the default export of the generated `occt-wasm.js` glue. */
@@ -316,6 +346,11 @@ export interface GLTFExportOptions {
 export declare const SHAPE_TYPES: readonly ["compound", "compsolid", "solid", "shell", "face", "wire", "edge", "vertex", "shape"];
 /** TopAbs_ShapeEnum value returned by getShapeType. */
 export type ShapeType = (typeof SHAPE_TYPES)[number];
+/**
+ * A kind of sub-shape to look for. The search does not look inside a shape that
+ * it finds, so `"compound"` gives the outer compound and not the ones in it.
+ */
+export type SubShapeType = Exclude<ShapeType, "shape">;
 /** TopAbs_Orientation values returned by shapeOrientation. */
 export declare const SHAPE_ORIENTATIONS: readonly ["forward", "reversed", "internal", "external"];
 /** TopAbs_Orientation value returned by shapeOrientation. */

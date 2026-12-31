@@ -677,7 +677,17 @@ export class OcctKernel {
     makeLineEdge(start, end) {
         return wrap("makeLineEdge", () => handle(this.#raw.makeLineEdge(start.x, start.y, start.z, end.x, end.y, end.z)));
     }
-    makeCircleEdge(center, normal, radius) {
+    /**
+     * Create a full circle edge. It starts and ends along `xDir`, projected into
+     * the plane normal to `normal`; without `xDir`, OCCT picks the start from the
+     * normal alone.
+     * @throws OcctError if the radius is negative or `normal` is zero. With `xDir`,
+     * also if the radius is 0, or if `xDir` is zero or parallel to `normal`
+     */
+    makeCircleEdge(center, normal, radius, xDir) {
+        if (xDir) {
+            return wrap("makeCircleEdge", () => handle(this.#raw.makeCircleEdgeOriented(center.x, center.y, center.z, normal.x, normal.y, normal.z, xDir.x, xDir.y, xDir.z, radius)));
+        }
         return wrap("makeCircleEdge", () => handle(this.#raw.makeCircleEdge(center.x, center.y, center.z, normal.x, normal.y, normal.z, radius)));
     }
     makeCircleArc(center, normal, radius, startAngle, endAngle) {
@@ -987,7 +997,10 @@ export class OcctKernel {
         const { glue = BooleanGlue.Off, fuzzyValue = 0, simplifyAngularTolerance = 0, inputFaceHashes = [], hashUpperBound = 0, } = options;
         return wrap("booleanOp", () => this.#withU32(args, (argIds) => this.#withU32(tools, (toolIds) => this.#withI32(inputFaceHashes, (hashes) => this.#extractEvolution(this.#raw.booleanOp(op, argIds, toolIds, glue, fuzzyValue, simplifyAngularTolerance, hashes, hashUpperBound))))));
     }
-    /** Chain boolean operations in a single WASM call. */
+    /**
+     * Chain boolean operations in a single WASM call. With no operations it
+     * returns a new handle to `base`.
+     */
     booleanPipeline(base, opCodes, tools) {
         return wrap("booleanPipeline", () => this.#withI32(opCodes, (ops) => this.#withU32(tools, (ids) => handle(this.#raw.booleanPipeline(base, ops, ids)))));
     }
@@ -1073,6 +1086,20 @@ export class OcctKernel {
     }
     distanceBetween(a, b) {
         return wrap("distanceBetween", () => this.#raw.distanceBetween(a, b));
+    }
+    /**
+     * The distance between two shapes, with a point on each shape that is this far from the other
+     * point. Where more than one pair of points is closest, the result is one of them.
+     */
+    closestPoints(a, b) {
+        return wrap("closestPoints", () => {
+            const r = this.#drainVector(this.#raw.closestPoints(a, b), Float64Array);
+            return {
+                distance: r[0],
+                pointOnA: { x: r[1], y: r[2], z: r[3] },
+                pointOnB: { x: r[4], y: r[5], z: r[6] },
+            };
+        });
     }
     isSame(a, b) {
         return wrap("isSame", () => this.#raw.isSame(a, b));
@@ -1500,9 +1527,17 @@ export class OcctKernel {
             return this.#vec3FromEmbind(vec);
         });
     }
-    /** Classify a UV point relative to a face boundary. */
-    classifyPointOnFace(face, u, v) {
-        return wrap("classifyPointOnFace", () => asEnum(this.#raw.classifyPointOnFace(face, u, v), POINT_CLASSIFICATION_VALUES, "point classification"));
+    /**
+     * Classify a UV point relative to a face boundary. With `tolerance`, the point
+     * is also `"on"` when the surface at (`u`, `v`) is at most `tolerance` from an
+     * edge of the face. This is a length in space, on each type of surface. The
+     * seam of a closed surface is one of its edges, so a point near it is `"on"`.
+     * @throws OcctError if `tolerance` is negative or not finite
+     */
+    classifyPointOnFace(face, u, v, tolerance) {
+        return wrap("classifyPointOnFace", () => asEnum(tolerance === undefined
+            ? this.#raw.classifyPointOnFace(face, u, v)
+            : this.#raw.classifyPointOnFaceWithTolerance(face, u, v, tolerance), POINT_CLASSIFICATION_VALUES, "point classification"));
     }
     /**
      * Classify a point relative to a shape's solid interior
@@ -1613,7 +1648,10 @@ export class OcctKernel {
             }
         });
     }
-    /** Closest point on an edge to `point`, with the curve tangent and parameter there. */
+    /**
+     * Closest point on an edge to `point`, with the curve tangent and parameter there. The closest
+     * point can be an end of the edge.
+     */
     projectPointOnEdge(edge, point) {
         return wrap("projectPointOnEdge", () => {
             const r = this.#drainVector(this.#raw.projectPointOnEdge(edge, point.x, point.y, point.z), Float64Array);
@@ -1624,11 +1662,43 @@ export class OcctKernel {
             };
         });
     }
-    approximatePoints(points, tolerance = 1e-3) {
+    /**
+     * Create a B-spline edge near `points`. Pass a number to set the tolerance
+     * alone. When no curve in the degree range is near enough to the points, the
+     * result is a cubic through each point, so the degree can be 3 outside the
+     * range, or 1 for two points. A curve that swings between the points also
+     * gives a cubic. On a gap that is much longer than the one next to it, this
+     * cubic stays near the straight line. A point that repeats the point before
+     * it counts once.
+     * @throws OcctError if a degree or a weight is out of range, or if a curve
+     *     with `smoothing` swings between the points
+     */
+    approximatePoints(points, options = {}) {
+        const { tolerance = 1e-3, minDegree, maxDegree, smoothing } = typeof options === "object" && options !== null ? options : { tolerance: options };
+        const hasOptions = [minDegree, maxDegree, smoothing].some((value) => value !== undefined);
         return wrap("approximatePoints", () => {
+            const lowest = smoothing ? 1 : minDegree ?? Math.min(3, maxDegree ?? 3);
+            const highest = maxDegree ?? Math.max(8, lowest);
+            for (const degree of [lowest, highest]) {
+                if (!Number.isInteger(degree)) {
+                    throw new Error(`minDegree and maxDegree must be integers, got ${degree}`);
+                }
+            }
+            // A degree crosses to wasm as an int32, so 2 ** 32 + 3 arrives as 3 and
+            // passes the range check of the facade.
+            if (smoothing) {
+                if (highest < 6 || highest > 14) {
+                    throw new Error(`with smoothing, maxDegree must be from 6 to 14, got ${highest}`);
+                }
+            }
+            else if (lowest < 1 || lowest > highest || highest > 14) {
+                throw new Error(`the degrees must be 1 <= minDegree <= maxDegree <= 14, got ${lowest} and ${highest}`);
+            }
             const flat = this.#flattenPoints(points);
             try {
-                return handle(this.#raw.approximatePoints(flat, tolerance));
+                if (!hasOptions)
+                    return handle(this.#raw.approximatePoints(flat, tolerance));
+                return this.#withF64([...(smoothing ?? [])], (weights) => handle(this.#raw.approximatePointsWithOptions(flat, tolerance, lowest, highest, weights)));
             }
             finally {
                 flat.delete();
@@ -1729,7 +1799,7 @@ export class OcctKernel {
     }
     liftCurve2dToPlane(points2d, planeOrigin, planeZ, planeX) {
         return wrap("liftCurve2dToPlane", () => {
-            const flatArr = new Array(points2d.length * 2);
+            const flatArr = new Float64Array(points2d.length * 2);
             let j = 0;
             for (const p of points2d) {
                 flatArr[j++] = p.x;

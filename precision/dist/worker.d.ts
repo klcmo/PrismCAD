@@ -15,7 +15,7 @@
  * @module
  */
 import type { InitOptions, ShapeHandle, Mesh, BoundingBox, BoundingBoxOptions, Vec3, TessellateOptions, WireframeOptions, ShapeType, EdgeData, MeshBatchData, ProjectionData, NurbsCurveData, CurvatureData, UVBounds, ShapeOrientation, PointClassification, SurfaceData, SurfaceKind, CurveData, CurveKind, ShapeQueryResult, IndexedAncestors } from "./types.js";
-import type { BooleanOp, BooleanOpOptions, ChamferDistance, EvolutionData, FilletRadius, JoinType, NeutralPlane, OffsetFacesOptions, SplitOptions, StepExportOptions, TransitionMode } from "./types.js";
+import type { BooleanOp, BooleanOpOptions, ChamferDistance, EvolutionData, FilletRadius, JoinType, NeutralPlane, OffsetFacesOptions, SplitOptions, StepExportOptions, SubShapeType, TransitionMode } from "./types.js";
 /**
  * Async proxy to an OcctKernel running in a Web Worker.
  * Every method returns a `Promise` wrapping the original return type.
@@ -66,7 +66,7 @@ export interface OcctWorkerProxy {
     makeVertex(x: number, y: number, z: number): Promise<ShapeHandle>;
     makeEdge(v1: ShapeHandle, v2: ShapeHandle): Promise<ShapeHandle>;
     makeLineEdge(start: Vec3, end: Vec3): Promise<ShapeHandle>;
-    makeCircleEdge(center: Vec3, normal: Vec3, radius: number): Promise<ShapeHandle>;
+    makeCircleEdge(center: Vec3, normal: Vec3, radius: number, xDir?: Vec3): Promise<ShapeHandle>;
     makeArcEdge(start: Vec3, mid: Vec3, end: Vec3): Promise<ShapeHandle>;
     makeWire(edges: ShapeHandle[]): Promise<ShapeHandle>;
     makeFace(wire: ShapeHandle): Promise<ShapeHandle>;
@@ -91,12 +91,17 @@ export interface OcctWorkerProxy {
     isWire(shape: ShapeHandle): Promise<boolean>;
     isVertex(shape: ShapeHandle): Promise<boolean>;
     isShell(shape: ShapeHandle): Promise<boolean>;
-    getSubShapes(shape: ShapeHandle, type: "vertex" | "edge" | "wire" | "face" | "shell" | "solid"): Promise<ShapeHandle[]>;
-    subShapeCount(shape: ShapeHandle, type: "vertex" | "edge" | "wire" | "face" | "shell" | "solid"): Promise<number>;
-    subShapeHashes(shape: ShapeHandle, type: "vertex" | "edge" | "wire" | "face" | "shell" | "solid", hashUpperBound: number): Promise<number[]>;
-    subShapesIndexed(shape: ShapeHandle, part: ShapeHandle, type: "vertex" | "edge" | "wire" | "face" | "shell" | "solid"): Promise<number[]>;
-    ancestorsIndexed(shape: ShapeHandle, subType: "vertex" | "edge" | "wire" | "face" | "shell", ancestorType: "edge" | "wire" | "face" | "shell" | "solid"): Promise<IndexedAncestors>;
+    getSubShapes(shape: ShapeHandle, type: SubShapeType): Promise<ShapeHandle[]>;
+    subShapeCount(shape: ShapeHandle, type: SubShapeType): Promise<number>;
+    subShapeHashes(shape: ShapeHandle, type: SubShapeType, hashUpperBound: number): Promise<number[]>;
+    subShapesIndexed(shape: ShapeHandle, part: ShapeHandle, type: SubShapeType): Promise<number[]>;
+    ancestorsIndexed(shape: ShapeHandle, subType: Exclude<SubShapeType, "compound">, ancestorType: Exclude<SubShapeType, "vertex">): Promise<IndexedAncestors>;
     distanceBetween(a: ShapeHandle, b: ShapeHandle): Promise<number>;
+    closestPoints(a: ShapeHandle, b: ShapeHandle): Promise<{
+        distance: number;
+        pointOnA: Vec3;
+        pointOnB: Vec3;
+    }>;
     isSame(a: ShapeHandle, b: ShapeHandle): Promise<boolean>;
     isNull(shape: ShapeHandle): Promise<boolean>;
     shapeOrientation(shape: ShapeHandle): Promise<ShapeOrientation>;
@@ -124,7 +129,7 @@ export interface OcctWorkerProxy {
     surfaceData(face: ShapeHandle): Promise<SurfaceData>;
     surfaceNormal(face: ShapeHandle, u: number, v: number): Promise<Vec3>;
     uvBounds(face: ShapeHandle): Promise<UVBounds>;
-    classifyPointOnFace(face: ShapeHandle, u: number, v: number): Promise<PointClassification>;
+    classifyPointOnFace(face: ShapeHandle, u: number, v: number, tolerance?: number): Promise<PointClassification>;
     classifyPoint(shape: ShapeHandle, point: Vec3, tolerance: number): Promise<PointClassification>;
     curveType(edge: ShapeHandle): Promise<CurveKind>;
     curveData(edge: ShapeHandle): Promise<CurveData>;

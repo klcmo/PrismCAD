@@ -2,7 +2,7 @@
 
 在 Android 手机上用的看图工具：看 CAD 图纸、转三维模型、测尺寸。文件在本机解析，不用注册。
 
-本地开发版：1.0 Beta 4 · [现场看图说明](docs/USER_GUIDE.md#现场看图)
+本地开发版：1.0 Beta 5 · [现场看图说明](docs/USER_GUIDE.md#现场看图)
 
 **[上一版 1.0 Beta 1](https://github.com/klcmo/TenonCAD/releases/tag/v1.0.0-beta.1)** · Android 8.0+ · 测试版，请保留原图。
 
@@ -21,11 +21,11 @@
 
 | 引擎 | 用途 | 版本与链接 |
 | --- | --- | --- |
-| Three.js | 三维渲染 | [r160](https://github.com/mrdoob/three.js/tree/r160)，MIT |
+| Three.js | 三维渲染 | [r162](https://github.com/mrdoob/three.js/tree/r162)，MIT |
 | OCCT Import | STEP/IGES/BREP 实体导入 | [0.0.23](https://github.com/kovacsv/occt-import-js/tree/0.0.23)，LGPL 2.1 |
-| OCCT / occt-wasm | 工程内核（曲面、测量、剖切） | [5.29.0](https://github.com/kovacsv/occt-wasm)，LGPL 2.1 |
-| Sculta | 三角网格修复 | [0.5.1](https://github.com/wrong-nebula/sculta)，GPL-3.0-or-later |
-| LibreDWG Web | DWG 解析（实验性） | [0.10.1](https://github.com/mlightcad/libredwg-web)，GPLv3 |
+| OCCT / occt-wasm | 工程内核（曲面、测量、剖切） | [5.32.0](https://github.com/andymai/occt-wasm)，封装 MIT / Apache-2.0，OCCT LGPL 2.1 + 例外 |
+| Sculta | 三角网格修复 | [0.6.0](https://github.com/wrong-nebula/sculta)，MIT |
+| LibreDWG Web | DWG 解析（实验性） | [0.10.5](https://github.com/mlightcad/libredwg-web)，GPLv3 |
 | DXF Parser | DXF 解析 | [1.1.2](https://github.com/gdsestimating/dxf-parser)，MIT |
 | jCADlib | JT 解析（实验性） | [JT-file-parser](https://github.com/abhinavagrawal1995/JT-file-parser)，MIT |
 | CARDIS | NX/JT 辅助解析 | [CARDIS](https://github.com/MadManJohnSmith/cardis)，AGPLv3 |

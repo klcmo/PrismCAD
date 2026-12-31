@@ -12,14 +12,14 @@
  * kernel.release(box);
  * ```
  */
-export { BooleanGlue, BooleanOp, JoinType, OcctError, OcctErrorCode, SweepContact, SweepLaw, SweepMode, TransitionMode, type AddChildOptions, type AddReferenceOptions, type AddShapeOptions, type AlignAnchor, type BooleanOpOptions, type BoundingBox, type BoundingBoxOptions, type ChamferDistance, type Color3, type CurveData, type CurveKind, type CurvatureData, type EdgeData, type EvolutionData, type FillSurfaceBoundary, type FillSurfaceOptions, type FilletRadius, type GLTFExportOptions, type GLTFNameFormat, type IndexedAncestors, type InitOptions, type LabelInfo, type LabelOptions, type LabelTag, type LengthUnit, type Location, type Mesh, type MeshBatchData, type NeutralPlane, type NurbsCurveData, type NurbsSurfaceData, type NurbsSurfaceInput, type OcctModuleFactory, type OffsetFacesOptions, type ShapeQueryResult, type PointClassification, type ProjectionData, type Ray, type RayHit, type ShapeHandle, type ShapeOrientation, type ShapeType, type SurfaceData, type SurfaceFrame, type SurfaceKind, type SweepAdvancedOptions, type SweepFullOptions, type SweepOrientedOptions, type ThreadGroove, type StepExportOptions, type StepSchema, type SplitOptions, type SweepToleranceOptions, type TessellateOptions, type UVBounds, type Vec3, type WireframeOptions, type WireframeSource, } from "./types.js";
+export { BooleanGlue, BooleanOp, JoinType, OcctError, OcctErrorCode, SweepContact, SweepLaw, SweepMode, TransitionMode, type AddChildOptions, type AddReferenceOptions, type AddShapeOptions, type AlignAnchor, type ApproximatePointsOptions, type BooleanOpOptions, type BoundingBox, type BoundingBoxOptions, type ChamferDistance, type Color3, type CurveData, type CurveKind, type CurvatureData, type EdgeData, type EvolutionData, type FillSurfaceBoundary, type FillSurfaceOptions, type FilletRadius, type GLTFExportOptions, type GLTFNameFormat, type IndexedAncestors, type InitOptions, type LabelInfo, type LabelOptions, type LabelTag, type LengthUnit, type Location, type Mesh, type MeshBatchData, type NeutralPlane, type NurbsCurveData, type NurbsSurfaceData, type NurbsSurfaceInput, type OcctModuleFactory, type OffsetFacesOptions, type ShapeQueryResult, type PointClassification, type ProjectionData, type Ray, type RayHit, type ShapeHandle, type ShapeOrientation, type ShapeType, type SurfaceData, type SurfaceFrame, type SurfaceKind, type SweepAdvancedOptions, type SweepFullOptions, type SweepOrientedOptions, type ThreadGroove, type StepExportOptions, type StepSchema, type SplitOptions, type SubShapeType, type SweepToleranceOptions, type TessellateOptions, type UVBounds, type Vec3, type WireframeOptions, type WireframeSource, } from "./types.js";
 export { XCAFDocument, type EmscriptenFS } from "./xcaf-document.js";
 import { XCAFDocument as XCAFDocumentImpl } from "./xcaf-document.js";
 export { renderMultiviewSVG, renderShapeSVG, type MultiviewSvgOptions, type SvgViewOptions, type ViewName, } from "./svg.js";
 export { renderMultiviewPNG, renderShapePNG, type MultiviewPngOptions, type PngViewOptions, } from "./png.js";
 import { type MultiviewPngOptions, type PngViewOptions } from "./png.js";
 import { type MultiviewSvgOptions, type SvgViewOptions, type ViewName } from "./svg.js";
-import type { AlignAnchor, BoundingBox, ChamferDistance, CurveData, CurveKind, CurvatureData, EdgeData, EvolutionData, FillSurfaceBoundary, FillSurfaceOptions, FilletRadius, IndexedAncestors, InitOptions, Mesh, MeshBatchData, NeutralPlane, NurbsCurveData, NurbsSurfaceInput, OffsetFacesOptions, PointClassification, ProjectionData, Ray, RayHit, ShapeHandle, ShapeQueryResult, ShapeOrientation, ShapeType, StepExportOptions, SplitOptions, SurfaceData, SurfaceKind, SweepAdvancedOptions, SweepFullOptions, SweepOrientedOptions, ThreadGroove, TessellateOptions, WireframeOptions, BoundingBoxOptions, BooleanOp, BooleanOpOptions, UVBounds, Vec3 } from "./types.js";
+import type { AlignAnchor, ApproximatePointsOptions, BoundingBox, ChamferDistance, CurveData, CurveKind, CurvatureData, EdgeData, EvolutionData, FillSurfaceBoundary, FillSurfaceOptions, FilletRadius, IndexedAncestors, InitOptions, Mesh, MeshBatchData, NeutralPlane, NurbsCurveData, NurbsSurfaceInput, OffsetFacesOptions, PointClassification, ProjectionData, Ray, RayHit, ShapeHandle, ShapeQueryResult, ShapeOrientation, ShapeType, StepExportOptions, SplitOptions, SubShapeType, SurfaceData, SurfaceKind, SweepAdvancedOptions, SweepFullOptions, SweepOrientedOptions, ThreadGroove, TessellateOptions, WireframeOptions, BoundingBoxOptions, BooleanOp, BooleanOpOptions, UVBounds, Vec3 } from "./types.js";
 import { JoinType, SweepMode, TransitionMode } from "./types.js";
 import type { OcctWasmModule, OcctRawKernel } from "./raw-types.js";
 export type { OcctWasmModule, OcctRawKernel } from "./raw-types.js";
@@ -386,7 +386,14 @@ export declare class OcctKernel {
     makeVertex(x: number, y: number, z: number): ShapeHandle;
     makeEdge(v1: ShapeHandle, v2: ShapeHandle): ShapeHandle;
     makeLineEdge(start: Vec3, end: Vec3): ShapeHandle;
-    makeCircleEdge(center: Vec3, normal: Vec3, radius: number): ShapeHandle;
+    /**
+     * Create a full circle edge. It starts and ends along `xDir`, projected into
+     * the plane normal to `normal`; without `xDir`, OCCT picks the start from the
+     * normal alone.
+     * @throws OcctError if the radius is negative or `normal` is zero. With `xDir`,
+     * also if the radius is 0, or if `xDir` is zero or parallel to `normal`
+     */
+    makeCircleEdge(center: Vec3, normal: Vec3, radius: number, xDir?: Vec3): ShapeHandle;
     makeCircleArc(center: Vec3, normal: Vec3, radius: number, startAngle: number, endAngle: number): ShapeHandle;
     makeArcEdge(start: Vec3, mid: Vec3, end: Vec3): ShapeHandle;
     makeEllipseEdge(center: Vec3, normal: Vec3, majorRadius: number, minorRadius: number): ShapeHandle;
@@ -513,7 +520,10 @@ export declare class OcctKernel {
      * @throws OcctError
      */
     booleanOp(op: BooleanOp, args: ShapeHandle[], tools: ShapeHandle[], options?: BooleanOpOptions): EvolutionData;
-    /** Chain boolean operations in a single WASM call. */
+    /**
+     * Chain boolean operations in a single WASM call. With no operations it
+     * returns a new handle to `base`.
+     */
     booleanPipeline(base: ShapeHandle, opCodes: BooleanOp[], tools: ShapeHandle[]): ShapeHandle;
     /** Query multiple shapes in a single WASM call: bbox, volume, area, center of mass, type, validity. */
     queryBatch(shapes: ShapeHandle[]): ShapeQueryResult[];
@@ -548,17 +558,26 @@ export declare class OcctKernel {
     isEdge(shape: ShapeHandle): boolean;
     /** True if the shape is a vertex. */
     isVertex(shape: ShapeHandle): boolean;
-    getSubShapes(shape: ShapeHandle, type: "vertex" | "edge" | "wire" | "face" | "shell" | "solid"): ShapeHandle[];
+    getSubShapes(shape: ShapeHandle, type: SubShapeType): ShapeHandle[];
     /** Count sub-shapes of a type without materialising a handle per sub-shape. */
-    subShapeCount(shape: ShapeHandle, type: "vertex" | "edge" | "wire" | "face" | "shell" | "solid"): number;
+    subShapeCount(shape: ShapeHandle, type: SubShapeType): number;
     /**
      * Deduplicated hashes of a shape's sub-shapes, with no per-sub-shape handle
      * allocation. Use for hash-only paths (face-hash collection, tagging) that
      * would otherwise iterate {@link getSubShapes} handles just to release them.
      */
-    subShapeHashes(shape: ShapeHandle, type: "vertex" | "edge" | "wire" | "face" | "shell" | "solid", hashUpperBound: number): number[];
-    downcast(shape: ShapeHandle, targetType: "vertex" | "edge" | "wire" | "face" | "shell" | "solid"): ShapeHandle;
+    subShapeHashes(shape: ShapeHandle, type: SubShapeType, hashUpperBound: number): number[];
+    downcast(shape: ShapeHandle, targetType: SubShapeType): ShapeHandle;
     distanceBetween(a: ShapeHandle, b: ShapeHandle): number;
+    /**
+     * The distance between two shapes, with a point on each shape that is this far from the other
+     * point. Where more than one pair of points is closest, the result is one of them.
+     */
+    closestPoints(a: ShapeHandle, b: ShapeHandle): {
+        distance: number;
+        pointOnA: Vec3;
+        pointOnB: Vec3;
+    };
     isSame(a: ShapeHandle, b: ShapeHandle): boolean;
     isEqual(a: ShapeHandle, b: ShapeHandle): boolean;
     isNull(shape: ShapeHandle): boolean;
@@ -582,7 +601,7 @@ export declare class OcctKernel {
      * operation's input as `part` to find where the sub-shapes it left untouched
      * sit in its result. `shape` caches its sub-shape lists until it is released.
      */
-    subShapesIndexed(shape: ShapeHandle, part: ShapeHandle, type: "vertex" | "edge" | "wire" | "face" | "shell" | "solid"): number[];
+    subShapesIndexed(shape: ShapeHandle, part: ShapeHandle, type: SubShapeType): number[];
     /**
      * Which of a shape's sub-shapes of `ancestorType` hold each of its sub-shapes
      * of `subType`, all by position (index in {@link getSubShapes} order), as
@@ -599,7 +618,7 @@ export declare class OcctKernel {
      *
      * @throws When `ancestorType` is not a kind that holds `subType`.
      */
-    ancestorsIndexed(shape: ShapeHandle, subType: "vertex" | "edge" | "wire" | "face" | "shell", ancestorType: "edge" | "wire" | "face" | "shell" | "solid"): IndexedAncestors;
+    ancestorsIndexed(shape: ShapeHandle, subType: Exclude<SubShapeType, "compound">, ancestorType: Exclude<SubShapeType, "vertex">): IndexedAncestors;
     /** Tessellate a shape into a triangle mesh. Returns copied data (safe to keep). */
     tessellate(shape: ShapeHandle, options?: TessellateOptions): Mesh;
     /**
@@ -654,9 +673,9 @@ export declare class OcctKernel {
      * `BRepBndLib::AddOptimal`'s sampled search can stop short of an extreme,
      * each extreme is pinned down by subdividing the face's control net until
      * its convex hull can no longer exceed the best point found. That
-     * extremum search is what costs time on curved geometry with no mesh: a
-     * filleted box takes a few milliseconds precise versus ~0.06 ms loose. On
-     * planar shapes both take a few microseconds.
+     * extremum search is what costs time on curved geometry with no mesh: on a
+     * filleted box the precise box takes about 100 times as long as the loose
+     * one. On planar shapes both are fast.
      *
      * `{ precise: false }` switches to `BRepBndLib::Add`: analytic extents,
      * BSpline control hulls, plus the shape tolerance. The result always
@@ -755,8 +774,14 @@ export declare class OcctKernel {
     } | null;
     /** Project a 3D point onto a face, returning the closest point as Vec3. */
     projectPointOnFace(face: ShapeHandle, point: Vec3): Vec3;
-    /** Classify a UV point relative to a face boundary. */
-    classifyPointOnFace(face: ShapeHandle, u: number, v: number): PointClassification;
+    /**
+     * Classify a UV point relative to a face boundary. With `tolerance`, the point
+     * is also `"on"` when the surface at (`u`, `v`) is at most `tolerance` from an
+     * edge of the face. This is a length in space, on each type of surface. The
+     * seam of a closed surface is one of its edges, so a point near it is `"on"`.
+     * @throws OcctError if `tolerance` is negative or not finite
+     */
+    classifyPointOnFace(face: ShapeHandle, u: number, v: number, tolerance?: number): PointClassification;
     /**
      * Classify a point relative to a shape's solid interior
      * (BRepClass3d_SolidClassifier): `"in"`, `"on"` (boundary within
@@ -789,13 +814,27 @@ export declare class OcctKernel {
      * tangent directions.
      */
     interpolatePointsWithTangents(points: Vec3[], startTangent: Vec3, endTangent: Vec3): ShapeHandle;
-    /** Closest point on an edge to `point`, with the curve tangent and parameter there. */
+    /**
+     * Closest point on an edge to `point`, with the curve tangent and parameter there. The closest
+     * point can be an end of the edge.
+     */
     projectPointOnEdge(edge: ShapeHandle, point: Vec3): {
         point: Vec3;
         tangent: Vec3;
         parameter: number;
     };
-    approximatePoints(points: Vec3[], tolerance?: number): ShapeHandle;
+    /**
+     * Create a B-spline edge near `points`. Pass a number to set the tolerance
+     * alone. When no curve in the degree range is near enough to the points, the
+     * result is a cubic through each point, so the degree can be 3 outside the
+     * range, or 1 for two points. A curve that swings between the points also
+     * gives a cubic. On a gap that is much longer than the one next to it, this
+     * cubic stays near the straight line. A point that repeats the point before
+     * it counts once.
+     * @throws OcctError if a degree or a weight is out of range, or if a curve
+     *     with `smoothing` swings between the points
+     */
+    approximatePoints(points: Vec3[], options?: number | ApproximatePointsOptions): ShapeHandle;
     getNurbsCurveData(edge: ShapeHandle): NurbsCurveData;
     /** Read the exact parameters of an edge's curve. See {@link CurveData}. */
     curveData(edge: ShapeHandle): CurveData;

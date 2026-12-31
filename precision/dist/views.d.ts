@@ -90,7 +90,6 @@ export interface PanelTransform {
     scale: number;
     offsetX: number;
     offsetY: number;
-    inner: number;
     panelW: number;
     panelH: number;
     pad: number;

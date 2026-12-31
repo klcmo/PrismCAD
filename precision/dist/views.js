@@ -154,7 +154,7 @@ export function panelTransform(ext, scale, panelW, panelH, pad) {
     // Screen y is inverted (v-up → y-down); center within the panel.
     const offsetX = panelW / 2 - midU * scale;
     const offsetY = panelH / 2 + midV * scale;
-    return { scale, offsetX, offsetY, inner: Math.min(panelW, panelH) - 2 * pad, panelW, panelH, pad };
+    return { scale, offsetX, offsetY, panelW, panelH, pad };
 }
 /** Map a polyline from view coords into panel pixels: [x0, y0, x1, y1, ...]. */
 export function toPixels(line, t) {
