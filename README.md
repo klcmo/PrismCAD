@@ -2,9 +2,9 @@
 
 在 Android 手机上用的看图工具：看 CAD 图纸、转三维模型、测尺寸。文件在本机解析，不用注册。
 
-**1.1 Beta 4 · Android 8.0+** · [下载 Android 安装包（APK）](https://github.com/klcmo/TenonCAD/releases/download/v1.1.0-beta.4/TenonCAD-1.1.0-beta.4.apk) · [发布说明](docs/RELEASE.md)
+**1.1 Beta 4 · Android 8.0+** · [下载 APK · GitHub](https://github.com/klcmo/TenonCAD/releases/download/v1.1.0-beta.4/TenonCAD-1.1.0-beta.4.apk) · [下载 APK · Gitee](https://gitee.com/klcmo/TenonCAD/releases/download/v1.1.0-beta.4/TenonCAD-1.1.0-beta.4.apk) · [发布说明](docs/RELEASE.md)
 
-请下载 `.apk` 附件，不要选择源码 ZIP。若浏览器将安装包保存为 ZIP，请先核对发行版提供的 SHA-256，确认与 APK 一致后再改回 `.apk`。
+请下载 `.apk` 附件，不要选择源码 ZIP。Gitee 的安装包类型标注仍为 ZIP，浏览器可能改后缀；请先对照 SHA-256，一致后改回 `.apk` 即可。若浏览器将安装包保存为 ZIP，请先核对发行版提供的 SHA-256，确认与 APK 一致后再改回 `.apk`。
 
 ## 第一次用
 
