@@ -30,7 +30,7 @@ final class Updates {
     synchronized void check(final boolean manual){
         if(doing||stopped)return;cancelled=false;
         if(!repo.matches("[A-Za-z0-9-]{1,39}/[A-Za-z0-9_.-]{1,100}")){if(manual)say("尚未配置公开仓库","status");return;}
-        if(!manual){if(!enabled())return; long age=System.currentTimeMillis()-prefs.getLong("checked",0);if(age>=0&&age<12*3600000L){if(release!=null)say("可更新 "+release.tag+" · 下载","offer");return;}}
+        if(!manual){if(!enabled())return; long age=System.currentTimeMillis()-prefs.getLong("checked",0);if(age>=0&&age<12*3600000L){if(release!=null)showRelease(release);return;}}
         doing=true;cancelled=false;release=null;if(manual)say("正在检查更新…","checking");
         io.execute(new Runnable(){public void run(){try{
             PackageInfo installed=app.getPackageManager().getPackageInfo(app.getPackageName(),0);
@@ -75,7 +75,7 @@ final class Updates {
             }else source=available==2?"双源":"单源";
             if(cancelled||stopped)return;
             release=found;
-            if(found!=null){prefs.edit().remove("checked").apply();say("可更新 "+found.tag+" · 下载","offer");}
+            if(found!=null){prefs.edit().remove("checked").apply();showRelease(found);}
             else {prefs.edit().putLong("checked",System.currentTimeMillis()).apply();if(manual)say(source+"检查完成 · 未发现新版","status");}
         }catch(Exception e){if(manual&&!cancelled)say(UpdateFeed.reason(e)+" · 重试","retry");}finally{finish();}}});
     }
@@ -139,22 +139,42 @@ final class Updates {
     synchronized void download(){
         final Release r=release;if(stopped||doing||r==null)return;doing=true;cancelled=false;
         io.execute(new Runnable(){public void run(){File tmp=null;try{
-            say("选择线路 · 点此取消","busy");List<String> urls=choices(r);
+            say("准备下载 · 正在选择线路…","busy");List<String> urls=choices(r);
             File dir=new File(app.getCacheDir(),"verified-updates");if(!dir.isDirectory()&&!dir.mkdirs())throw new IOException();
             File[] old=dir.listFiles();if(old!=null)for(File f:old)if(f.isFile()&&!f.equals(ready))f.delete();tmp=File.createTempFile("prism-",".apk",dir);
-            for(String src:urls){if(cancelled||stopped)return;try{fetch(src,r,tmp);if(cancelled||stopped)return;
+            int attempt=0;for(String src:urls){if(cancelled||stopped)return;
+                attempt++;say((attempt==1?"正在连接":"重新下载 · 正在连接")+route(src,r)+"…","busy");
+                try{fetch(src,r,tmp);if(cancelled||stopped)return;
                 File out=new File(dir,"TenonCAD-"+r.tag+".apk");if(!tmp.renameTo(out))throw new IOException();
-                ready=out;say("已验证 · 点此另存 APK","save");return;
-            }catch(Exception retry){if(!cancelled)say("换线路重试 · 点此取消","busy");}}
+                readyHash=r.hash;ready=out;showRelease(r);return;
+            }catch(Exception retry){/* Next route starts from zero. */}}
             throw new IOException();
         }catch(Exception e){if(!cancelled)say("下载或验证失败 · 重试","offer");}finally{if(tmp!=null)tmp.delete();finish();}}});
     }
     volatile File ready;
+    private volatile String readyHash;
+    private void showRelease(Release r){
+        if(ready!=null && ready.isFile() && ready.length()==r.length && r.hash.equals(readyHash))
+            say("下载完成 · 已校验\n点击另存 APK","save");
+        else say("可更新 "+r.tag+" · 下载","offer");
+    }
+    private String route(String src,Release r){
+        return src.startsWith("https://gitee.com/")?"Gitee":src.equals(r.link)?"GitHub":"镜像";
+    }
     private void fetch(String src,Release r,File tmp)throws Exception{
-        MessageDigest md=MessageDigest.getInstance("SHA-256");HttpsURLConnection c=open(src,false,true);long total=0;int last=-1;
+        MessageDigest md=MessageDigest.getInstance("SHA-256");HttpsURLConnection c=open(src,false,true);long total=0;int last=-1;long next=0;
         try(InputStream in=c.getInputStream();OutputStream out=new FileOutputStream(tmp)){
-            int n;byte[] b=new byte[65536];while((n=in.read(b))!=-1){total+=n;if(cancelled||stopped||total>r.length)throw new IOException();out.write(b,0,n);md.update(b,0,n);int pct=(int)(total*100/r.length);if(pct>=last+2){say((src.startsWith("https://gitee.com/")?"Gitee":src.equals(r.link)?"GitHub":"镜像")+" "+pct+"% · 取消","busy");last=pct;}}
+            int n;byte[] b=new byte[65536];while((n=in.read(b))!=-1){total+=n;if(cancelled||stopped||total>r.length)throw new IOException();out.write(b,0,n);md.update(b,0,n);
+                int pct=(int)Math.min(99,total*100/r.length);
+                long now=SystemClock.elapsedRealtime();
+                if(pct!=last && now>=next){
+                    say(String.format(Locale.US,"下载中 %d%% · %s\n%.1f / %.1f MiB",pct,route(src,r),total/1048576d,r.length/1048576d),"busy:"+pct);
+                    last=pct;next=now+180;
+                }
+            }
         }finally{c.disconnect();active=null;}
+        if(total!=r.length)throw new IOException();
+        say("正在校验安装包…","verify");
         StringBuilder hash=new StringBuilder();for(byte b:md.digest())hash.append(String.format(Locale.US,"%02x",b&255));
         if(total!=r.length||!r.hash.equals(hash.toString()))throw new IOException();
         PackageManager pm=app.getPackageManager();PackageInfo now=pm.getPackageInfo(app.getPackageName(),PackageManager.GET_SIGNATURES),apk=pm.getPackageArchiveInfo(tmp.getAbsolutePath(),PackageManager.GET_SIGNATURES);

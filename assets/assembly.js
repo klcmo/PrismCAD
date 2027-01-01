@@ -18,10 +18,33 @@ function choosePart(x,y){let hit=cast(x,y),id=hit?assembly.items.findIndex(a=>a.
 function layoutParts(){let s=assembly;if(!s)return;let g=model.geometry,attr=g.attributes.position,p=attr.array;for(let a of s.items){let start=a.start*3,end=(a.start+a.count)*3;if(!a.visible){p.fill(0,start,end);continue}let {x,y,z}=a.shift,amount=s.amount;for(let i=start;i<end;i+=3){p[i]=s.original[i]+amount*x;p[i+1]=s.original[i+1]+amount*y;p[i+2]=s.original[i+2]+amount*z}}
  attr.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();cad.edges.geometry.boundingSphere=g.boundingSphere.clone();summary();if(cad.axis>=0)section();else{clearPoints();draw()}}
 function spread(value){if(!assembly||assembly.items.length<2)return;if(value&&cad.axis>=0){$('cutaxis').value='-1';section()}assembly.amount=value;$('explode').value=Math.round(value*100);layoutParts()}
-function visibility(action){let s=assembly,chosen=s.items[s.selected];if(action==='reset'){s.ghost=null;s.items.forEach(a=>a.visible=true);selectPart(-1);spread(0);return}if(!chosen)return;if(action==='solo'){for(let a of s.items)a.visible=a===chosen}else{if(chosen.visible&&s.items.filter(a=>a.visible).length===1){done('至少保留一个可见零件');return}chosen.visible=!chosen.visible}layoutParts()}
+function visibility(action,id=assembly.selected){let s=assembly,chosen=s.items[id];if(action==='showAll'){s.items.forEach(a=>a.visible=true);layoutParts();return}if(action==='reset'){s.ghost=null;s.items.forEach(a=>a.visible=true);selectPart(-1);spread(0);return}if(!chosen)return;if(action==='solo'){for(let a of s.items)a.visible=a===chosen}else{if(chosen.visible&&s.items.filter(a=>a.visible).length===1){done('至少保留一个可见零件');return}chosen.visible=!chosen.visible}layoutParts()}
 function properties(){let s=assembly,a=s.items[s.selected],arr=a?[a]:s.items,area=0,vol=0,ok=true,faces=0,box=new T.Box3();for(let part of arr){let m=meshMetrics(part,s.original,cad.scale);area+=m.area;faces+=part.count/3;if(m.volume===null)ok=false;else vol+=m.volume;box.union(part.box)}let u=s.mm?' mm':' 模型单位';let text='包围盒  '+box.getSize(new V()).multiplyScalar(cad.scale).toArray().map(num).join(' × ')+u+'\n三角面  '+faces.toLocaleString()+'\n表面积 ≈ '+num(area)+u+'²\n体积  '+(ok?'≈ '+num(vol)+u+'³':'无法可靠估算（开口、接缝或朝向不一致）')+'\n\n';if(!a&&arr.length>1)text+='按原始位置统计全部 '+arr.length+' 件，含隐藏件。各件数值相加，未扣除重叠或接触面。\n';if(s.limited)text+='来自显示网格，请复核完整性和单位。\n';text+='网格近似值，不是精确实体测量。剖切与爆炸不改变统计。';info(a?a.name:'模型属性',text);if(ok&&s.mm){$('weight').hidden=false;$('density').value='';$('density').oninput=()=>{let density=Number($('density').value.trim().replace(',','.'));$('mass').textContent=density>0&&isFinite(density)?'质量 ≈ '+num(density*vol/1000)+' g（假设均质实心）':'输入密度估算质量，全部零件按同一材料计算'};$('density').oninput()}}
-function listParts(){const s=assembly,root=$('partList'),filter=$('partSearch').value.trim().toLowerCase(),seen=new Set();root.replaceChildren();let children=0;function add(id,where,match){let a=s.items[id];if(!a||seen.has(id))return;seen.add(id);if(!match&&!a.name.toLowerCase().includes(filter))return;let el=document.createElement('button');el.textContent=(a.visible?'':'[隐藏] ')+(id+1)+' · '+a.name;el.classList.toggle('active',s.selected===id);el.onclick=()=>{$('hierarchy').close();selectPart(id)};where.append(el);children++}
- function walk(node,where,match,depth){if(!node||depth>50)return;let name=String(node.name||''),box=where,pass=match||name.toLowerCase().includes(filter);if(name){box=document.createElement('details');box.open=!!filter||depth<3;let h=document.createElement('summary');h.textContent=name;box.append(h)}let old=children;for(let id of node.meshes||[])add(id,box,pass);for(let c of node.children||[])walk(c,box,pass,depth+1);if(name&&children>old)where.append(box)}walk(s.tree,root,false,0);s.items.forEach(a=>add(a.id,root,false));if(!children)root.textContent='没有匹配的零件'}
+function listParts(){const s=assembly,root=$('partList'),filter=$('partSearch').value.trim().toLowerCase(),seen=new Set();root.replaceChildren();let children=0;
+ const switches=[];
+ function refreshTree(){
+  const count=s.items.filter(a=>a.visible).length;
+  $('treeCount').textContent=`可见 ${count} / ${s.items.length}`;
+  $('treeShowAll').disabled=count===s.items.length;
+  for(const [a,btn] of switches){
+   btn.textContent=a.visible?'隐藏':'显示';
+   btn.title=btn.textContent+' '+a.name;
+   btn.disabled=a.visible&&count===1;
+   btn.classList.toggle('restorePart',!a.visible);
+  }
+ }
+ $('treeShowAll').onclick=()=>{visibility('showAll');refreshTree()};
+ function add(id,where,match){
+  let a=s.items[id];if(!a||seen.has(id))return;seen.add(id);
+  if(!match&&!a.name.toLowerCase().includes(filter))return;
+  const row=document.createElement('div'),el=document.createElement('button'),toggle=document.createElement('button');
+  row.className='treePiece';el.textContent=(id+1)+' · '+a.name;
+  el.classList.toggle('active',s.selected===id);
+  el.onclick=()=>{$('hierarchy').close();selectPart(id)};
+  toggle.onclick=()=>{visibility('toggle',id);refreshTree()};
+  switches.push([a,toggle]);row.append(el,toggle);where.append(row);children++
+ }
+ function walk(node,where,match,depth){if(!node||depth>50)return;let name=String(node.name||''),box=where,pass=match||name.toLowerCase().includes(filter);if(name){box=document.createElement('details');box.open=!!filter||depth<3;let h=document.createElement('summary');h.textContent=name;box.append(h)}let old=children;for(let id of node.meshes||[])add(id,box,pass);for(let c of node.children||[])walk(c,box,pass,depth+1);if(name&&children>old)where.append(box)}walk(s.tree,root,false,0);s.items.forEach(a=>add(a.id,root,false));refreshTree();if(!children)root.textContent='没有匹配的零件'}
 $('treeOpen').onclick=()=>{listParts();$('hierarchy').showModal()};$('partSearch').oninput=listParts;$('treeClose').onclick=()=>$('hierarchy').close();$('partToggle').onclick=()=>visibility('toggle');$('isolate').onclick=()=>visibility('solo');$('allParts').onclick=()=>visibility('reset');$('partProp').onclick=properties;$('explode').oninput=()=>spread(+$('explode').value/100);$('sample').onclick=()=>load('示例 · 七件法兰组件','example');
 
 $('singleStl').onclick=()=>{if(!currentDoc.exporter||!assembly||assembly.selected<0)return done('请重新打开装配并选中零件');busy('正在导出选中的原位置零件…');timeout=setTimeout(()=>done('导出超时，请重新打开文件'),45000);currentDoc.exporter.postMessage({format:'stl',partId:assembly.selected})};

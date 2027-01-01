@@ -1,0 +1,6 @@
+const assert=require('assert'),vm=require('vm'),fs=require('fs');
+const nodes={},calls=[], $=id=>nodes[id]??={showModal(){assert(!this.open);this.open=true},close(){this.open=false},removeAttribute(k){delete this[k]}};
+const ctx={$,Bridge:{fetchUpdate:()=>calls.push('download'),cancelUpdate:()=>calls.push('cancel'),saveUpdate:()=>calls.push('save')}};
+vm.runInNewContext(fs.readFileSync('assets/updates.js','utf8'),ctx);
+const edge=ctx.updateEdge,a=$('updateAction'),b=$('updateDismiss'),d=$('updateDlg');
+edge('可更新 v5 · 下载','offer');assert(d.open);a.onclick();edge('连接','busy');edge('下载中','busy:42');assert.equal($('updateMeter').value,42);b.onclick();edge('下载中','busy:43');assert.equal(b.textContent,'确认取消');a.onclick();assert.equal(a.textContent,'收起');a.onclick();edge('下载中','busy:46');assert(!d.open);$('checkUpdate').onclick();assert(d.open);d.oncancel({preventDefault(){}});edge('校验','verify');assert(!d.open);assert.deepEqual(calls,['download']);edge('下载完成','save');assert(d.open);a.onclick();edge('保存','saving');assert(a.hidden);edge('APK 已保存','status');b.onclick();assert(!d.open);edge('准备','busy');b.onclick();b.onclick();assert.deepEqual(calls,['download','save','cancel']);console.log('弹窗测试通过');

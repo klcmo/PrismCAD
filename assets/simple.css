@@ -80,4 +80,17 @@
 #recDlg:not(.managing) #recentRows{max-height:53vh}
 
 @media(min-width:700px){#homeGrid.noShelf{display:block;max-width:500px;margin:auto}}
-#updateRibbon{max-width:96vw}#updateRibbon #updateAction{height:auto;min-height:42px;line-height:1.4;white-space:normal;text-align:left}
+#updateDlg{width:min(88vw,360px);padding:24px;box-sizing:border-box;box-shadow:0 18px 60px #0005}
+#updateDlg::backdrop{background:#020915ad}
+#updateDlg small{font-size:12px;opacity:.78;letter-spacing:1px}
+#updateDlg h2{font-size:22px;margin:12px 0;font-variant-numeric:tabular-nums}
+#updateMeter{width:100%;height:10px;accent-color:#38c4a4;border:0;border-radius:8px;overflow:hidden}
+#updateDetail{margin:10px 0 22px;line-height:1.6;font-size:14px;opacity:.85;font-variant-numeric:tabular-nums}
+#updateDlg footer{display:flex;gap:10px;flex-wrap:wrap}
+#updateDlg footer button{flex:1;min-height:46px;padding:8px;font-size:14px;border-radius:14px}
+#updateDlg #updateAction{background:#85ecd0;color:#103832;font-weight:600}
+#partList .treePiece{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:6px}
+#partList .treePiece button{min-height:44px;padding:7px 9px}
+#partList .treePiece button:last-child{text-align:center}
+#partList .treePiece .restorePart{background:#85ecd0;color:#103832}
+#treeCount{font-size:13px;font-variant-numeric:tabular-nums}

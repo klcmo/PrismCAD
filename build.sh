@@ -6,7 +6,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 export JAVA_TOOL_OPTIONS='-Xms16m -Xmx384m -XX:ActiveProcessorCount=2 -XX:-UsePerfData'
 SDK=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
 KEYDIR=${KEYDIR:-$PWD/../.prism-signing}
-APK="${APK:-$PWD/../TenonCAD-1.1.0-beta.3.apk}"
+APK="${APK:-$PWD/../TenonCAD-1.1.0-beta.6.apk}"
 umask 077
 mkdir -p assets "$KEYDIR"
 work=$(mktemp -d)

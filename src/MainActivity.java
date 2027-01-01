@@ -147,7 +147,8 @@ public final class MainActivity extends Activity {
       @JavascriptInterface public void fetchUpdate(){updates.download();}
       @JavascriptInterface public void cancelUpdate(){updates.cancel();}
       @JavascriptInterface public void saveUpdate(){runOnUiThread(new Runnable(){public void run(){
-        if(request!=0||updates.ready==null||!updates.ready.isFile())return;
+        if(request!=0)return;
+        if(updates.ready==null||!updates.ready.isFile()){js("updateEdge('缓存已清理 · 重新检查','retry')");return;}
         updateCopy=updates.ready;request=3;
         Intent dst=new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/vnd.android.package-archive").putExtra(Intent.EXTRA_TITLE,updateCopy.getName());
         try{startActivityForResult(dst,request);}catch(Exception ex){request=0;js("updateEdge('无法选择保存位置，请重试','save')");}
@@ -261,11 +262,11 @@ public final class MainActivity extends Activity {
           libraryNotice("已另存到你选择的位置");
         }});return;
       }
-      if(id==3){final File apk=updateCopy;new Thread(new Runnable(){public void run(){
+      if(id==3){js("updateEdge('正在保存 APK…','saving')");final File apk=updateCopy;new Thread(new Runnable(){public void run(){
        try(InputStream in=new FileInputStream(apk);OutputStream o=getContentResolver().openOutputStream(uri,"wt")){
         byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)o.write(b,0,n);
        }catch(Exception e){send("updateEdge('保存失败 · 点此重试','save')");return;}
-       send("updateEdge('已另存 APK','status')");
+       send("updateEdge('APK 已保存到所选位置','status')");
       }}).start();return;}
       readOrSave(id,uri,data.getType());
     }
