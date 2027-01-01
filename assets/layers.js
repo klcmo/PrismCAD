@@ -20,11 +20,12 @@ function filterDrawing(redraw=true){if(!drawing2d||!flat)return;if(redraw&&typeo
 function labels2D(ctx){
  if(!drawing2d||!flat)return;
  const {on,ids,labels,fills,styles,styleIDs,r}=drawing2d,scale=lastW/(camera.right-camera.left),cx=lastW/2+panX,cy=lastH/2+panY,colors=$('cadColors').checked;
- const ink=(sid,base)=>{const original=colors&&styles?.[sid]?.color||base;return document.body?.classList?.contains?.('paperTheme')?'#192633':original};
- ctx.save();ctx.shadowBlur=0;
+ const paper=document.body?.classList?.contains?.('paperTheme');
+ const ink=(sid,base)=>{const original=colors&&styles?.[sid]?.color||base;return paper?'#192633':original};
+ ctx.save();ctx.shadowBlur=0;if('textRendering' in ctx)ctx.textRendering='geometricPrecision';
  if(styles){
   const p=model.geometry.attributes.position.array;let last=-1,batch=0;
-  ctx.lineWidth=1.05;ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.lineWidth=zoom<1.5 ? 0.9 : 1.05;ctx.lineJoin='round';ctx.lineCap='round';
   for(let i=0;i<ids.length;i++){
    if(!on[ids[i]])continue;const j=i*6,sid=styleIDs[i],x=cx+p[j]*scale,y=cy-p[j+1]*scale,a=cx+p[j+3]*scale,b=cy-p[j+4]*scale;
    if((x===a&&y===b)||Math.max(x,a)<-2||Math.min(x,a)>lastW+2||Math.max(y,b)<-2||Math.min(y,b)>lastH+2)continue;

@@ -5,11 +5,11 @@ import java.util.*;
 import java.util.concurrent.*;
 import javax.net.ssl.SSLException;
 
-/** Version and digest only. Neither the repository nor a download URL comes from the feed. */
+/** Version, digest and plain-text release notes. Neither the repository nor a download URL comes from the feed. */
 final class UpdateFeed {
     static final long MAX=100L*1048576;
     static final class Item {
-        final String version,hash;final int code;final long size;
+        String notes="";final String version,hash;final int code;final long size;
         Item(String v,int c,long n,String h){version=v;code=c;size=n;hash=h;}
     }
     static final class Problem extends IOException {
@@ -21,12 +21,17 @@ final class UpdateFeed {
     static Item read(byte[] data,String repo,boolean beta)throws IOException{
         try{
             if(data.length>2048)throw new IllegalArgumentException();
-            Properties p=new Properties();p.load(new ByteArrayInputStream(data));
+            Properties p=new Properties();p.load(new InputStreamReader(new ByteArrayInputStream(data),"UTF-8"));
             String v=p.getProperty("version",""),hash=p.getProperty("sha256","");
             int code=Integer.parseInt(p.getProperty("code","0"));long n=Long.parseLong(p.getProperty("size","0"));
             if(!repo.equals(p.getProperty("repo"))||!ReleaseVersion.valid(v)||(!beta&&v.contains("-beta."))||code<1||n<1||n>MAX||!hash.matches("[0-9a-f]{64}"))throw new IllegalArgumentException();
-            return new Item(v,code,n,hash);
+            Item item=new Item(v,code,n,hash);
+            item.notes=notes(p.getProperty("notes",""));return item;
         }catch(IllegalArgumentException e){throw new Problem("更新信息格式异常");}
+    }
+    static String notes(String s){
+        String clean=s.replaceAll("[\\p{Cntrl}&&[^\\n]]","").trim();
+        return clean.length()>600?clean.substring(0,600)+"…":clean;
     }
     static Item best(Item a,Item b)throws IOException{
         if(a==null)return b;if(b==null)return a;

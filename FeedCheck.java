@@ -10,6 +10,8 @@ class FeedCheck {
  public static void main(String[] args)throws Exception{
   String hash=String.format("%064x",15),data="repo="+repo+"\nversion=1.1.0-beta.2\ncode=37\nsize=22600000\nsha256="+hash+"\n";
   UpdateFeed.Item item=parse(data),old=parse(data.replace("beta.2","beta.1").replace("code=37","code=36"));
+  check(parse(data+"notes=• 启动优化\\n• 更新日志\n").notes.equals("• 启动优化\n• 更新日志"));
+  check(item.notes.isEmpty());
   check(UpdateFeed.usable(item,"1.1.0-beta.1",36));check(UpdateFeed.usable(item,item.version,37));
   check(!UpdateFeed.usable(old,item.version,37));check(!UpdateFeed.usable(item,"1.1.0",38));
   check(UpdateFeed.best(old,item)==item&&UpdateFeed.best(item,old)==item&&UpdateFeed.best(null,item)==item);

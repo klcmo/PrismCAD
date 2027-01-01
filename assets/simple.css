@@ -94,3 +94,7 @@
 #partList .treePiece button:last-child{text-align:center}
 #partList .treePiece .restorePart{background:#85ecd0;color:#103832}
 #treeCount{font-size:13px;font-variant-numeric:tabular-nums}
+#updateLog{margin:0 0 20px;padding:14px;border-radius:14px;background:#8099b719;font-size:14px;line-height:1.65}
+#changeText{margin-top:6px;white-space:pre-line;overflow-wrap:anywhere;max-height:32vh;overflow:auto}
+#prefsDlg .versionRow{gap:6px;flex-wrap:wrap}
+#prefsDlg .versionRow button{padding-inline:10px}

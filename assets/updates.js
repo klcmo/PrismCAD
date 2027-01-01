@@ -6,11 +6,16 @@ function updateEdge(text,state){
  if(!['busy','verify','checking','saving'].includes(phase))updateFolded=false;
  updateFullState=state;updateState=phase;updateText=text;
  if(phase==='hide'){if(dlg.open)dlg.close();return;}
+ const [headline,...lines]=text.split('\n');
+ const local=phase==='log'||(phase==='status'&&text.includes('未发现新版'));
+ const notes=local?$('installedChanges').content.textContent:phase==='offer'?lines.join('\n'):'';
+ $('updateLog').hidden=!(local||phase==='offer');
+ $('changeText').textContent=notes||'此版本未提供更新日志。';
  const downloaded=phase==='save'&&text.startsWith('下载完成');
  const offered=phase==='offer'&&text.startsWith('可更新');
- const title={busy:pct==null?'准备下载':`下载中　${pct}%`,verify:'正在校验',save:downloaded?'下载完成':'保存未完成',offer:offered?'发现新版本':'下载未完成',checking:'检查更新',retry:'检查未完成',saving:'正在保存',status:text.startsWith('APK 已保存')?'保存成功':'检查结果'};
+ const title={log:'榫迹 1.1 Beta 4',busy:pct==null?'准备下载':`下载中　${pct}%`,verify:'正在校验',save:downloaded?'下载完成':'保存未完成',offer:offered?'发现新版本':'下载未完成',checking:'检查更新',retry:'检查未完成',saving:'正在保存',status:text.startsWith('APK 已保存')?'保存成功':'检查结果'};
  $('updateTitle').textContent=updateConfirm?'取消下载？':title[phase];
- $('updateDetail').textContent=updateConfirm?'取消后，下次需要重新下载。':downloaded?'安装包已通过校验，请选择保存位置。':offered?text.split(' · ')[0]:pct!=null?text.replace(/^.*? · /,'').replace('\n','　'):text;
+ $('updateDetail').textContent=updateConfirm?'取消后，下次需要重新下载。':downloaded?'安装包已通过校验，请选择保存位置。':phase==='offer'?headline.split(' · ')[0]:pct!=null?text.replace(/^.*? · /,'').replace('\n','　'):text;
  meter.hidden=!['busy','verify','checking','saving'].includes(phase)||updateConfirm;
  if(pct==null)meter.removeAttribute('value');else meter.value=Number(pct);
  const label={offer:offered?'立即下载':'重新下载',retry:'重新检查',save:downloaded?'保存 APK':'重试保存',busy:updateConfirm?'继续下载':'收起'}[phase];
@@ -44,3 +49,5 @@ $('checkUpdate').onclick=()=>{
 if(typeof Bridge!=='undefined'&&Bridge.updateEnabled){$('autoUpdate').checked=Bridge.updateEnabled();$('mirrorUpdate').checked=Bridge.mirrorsEnabled();}
 $('autoUpdate').onchange=()=>Bridge.enableUpdates($('autoUpdate').checked); 
 $('mirrorUpdate').onchange=()=>Bridge.useMirrors($('mirrorUpdate').checked);
+
+$('localChanges').onclick=()=>{$('prefsDlg').close();if(updateFolded){updateFolded=false;updateEdge(updateText,updateFullState);return}updateEdge('当前版本','log')};

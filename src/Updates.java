@@ -19,7 +19,7 @@ final class Updates {
     private final ExecutorService io=Executors.newSingleThreadExecutor();
     private volatile boolean stopped,cancelled;private volatile HttpsURLConnection active;
     private String repo;private final List<String> mirrors=new ArrayList<>();private volatile Release release;private boolean doing;
-    static class Release {String tag,link,hash;long length;}
+    static class Release {String tag,link,hash,notes="";long length;}
     Updates(Activity a,Ui u){app=a;ui=u;prefs=a.getSharedPreferences("updates",0);
         try(InputStream in=a.getAssets().open("releases.json")){
             JSONObject cfg=new JSONObject(new String(read(in,4096),"UTF-8"));repo=cfg.optString("repo","");JSONArray list=cfg.getJSONArray("mirrors");for(int i=0;i<Math.min(list.length(),3);i++){String base=list.getString(i);if(base.matches("https://[a-z0-9.-]+/"))mirrors.add(base);}
@@ -70,7 +70,7 @@ final class Updates {
                     throw new UpdateFeed.Problem(why);
                 }
             }else if(!best.version.equals(installed.versionName)){
-                found=new Release();found.tag="v"+best.version;found.hash=best.hash;found.length=best.size;
+                found=new Release();found.tag="v"+best.version;found.hash=best.hash;found.notes=best.notes;found.length=best.size;
                 found.link="https://github.com/"+repo+"/releases/download/"+found.tag+"/TenonCAD-"+best.version+".apk";
             }else source=available==2?"双源":"单源";
             if(cancelled||stopped)return;
@@ -105,7 +105,7 @@ final class Updates {
         for(int i=0;i<assets.length();i++){
             JSONObject a=assets.getJSONObject(i);String name=a.optString("name"),digest=a.optString("digest");long size=a.optLong("size");
             if(!name.equals("TenonCAD-"+ver+".apk")||!digest.matches("sha256:[a-f0-9]{64}")||size<1||size>CAP||!a.optString("browser_download_url").equals(base+name))continue;
-            Release r=new Release();r.tag=tag;r.hash=digest.substring(7);r.length=size;r.link=base+name;return r;
+            Release r=new Release();r.tag=tag;r.notes=UpdateFeed.notes(j.optString("body",""));r.hash=digest.substring(7);r.length=size;r.link=base+name;return r;
         }throw new IOException("No authenticated asset");
     }
     private HttpsURLConnection open(String src,boolean test,boolean apk)throws Exception{
@@ -149,14 +149,14 @@ final class Updates {
                 readyHash=r.hash;ready=out;showRelease(r);return;
             }catch(Exception retry){/* Next route starts from zero. */}}
             throw new IOException();
-        }catch(Exception e){if(!cancelled)say("下载或验证失败 · 重试","offer");}finally{if(tmp!=null)tmp.delete();finish();}}});
+        }catch(Exception e){if(!cancelled)say("下载或验证失败 · 重试\n"+r.notes,"offer");}finally{if(tmp!=null)tmp.delete();finish();}}});
     }
     volatile File ready;
     private volatile String readyHash;
     private void showRelease(Release r){
         if(ready!=null && ready.isFile() && ready.length()==r.length && r.hash.equals(readyHash))
             say("下载完成 · 已校验\n点击另存 APK","save");
-        else say("可更新 "+r.tag+" · 下载","offer");
+        else say("可更新 "+r.tag+" · 下载\n"+r.notes,"offer");
     }
     private String route(String src,Release r){
         return src.startsWith("https://gitee.com/")?"Gitee":src.equals(r.link)?"GitHub":"镜像";
