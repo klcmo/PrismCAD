@@ -8,7 +8,7 @@ bash scripts/test.sh
 KEYDIR="$HOME/.prism-local" bash build.sh
 ```
 
-默认输出 `../TenonCAD-1.1.0-beta.2.apk`，也可设 `APK`。可设置 `ANDROID_JAR`、`TOOL_JARS` 和 `JAVA_HOME`。没有签名文件时生成本地开发密钥，无法覆盖不同证书的安装。发布者应在仓库外保管自己的 `release.p12`、`pass`，设置 `REQUIRE_SIGNING=1` 禁止临时生成。不要把凭证提交到 Git、Issue、公开附件或 PR 构建。
+默认输出 `../TenonCAD-1.1.0-beta.3.apk`，也可设 `APK`。可设置 `ANDROID_JAR`、`TOOL_JARS` 和 `JAVA_HOME`。没有签名文件时生成本地开发密钥，无法覆盖不同证书的安装。发布者应在仓库外保管自己的 `release.p12`、`pass`，设置 `REQUIRE_SIGNING=1` 禁止临时生成。不要把凭证提交到 Git、Issue、公开附件或 PR 构建。
 
 ## 测试
 
@@ -34,7 +34,7 @@ python3 scripts/check-release.py
 发布前运行 `python3 scripts/make-feed.py`，核对签名后把 `updates/` 同步至两个仓库。
 
 - 签名与对齐：构建脚本内已执行 `apksigner verify` 和 `zipalign -c`，失败会中止。
-- 摘要：`sha256sum TenonCAD-1.1.0-beta.2.apk`，与 Release 附件上的 `*.sha256` 对照。
+- 摘要：`sha256sum TenonCAD-1.1.0-beta.3.apk`，与 Release 附件上的 `*.sha256` 对照。
 - 签名指纹：`keytool -printcert -jarfile <apk>` 可查看证书；公开指纹应和官方发布一致（本地开发密钥不含指纹，无法覆盖安装）。
 
 ## 重建组件
